@@ -13,7 +13,6 @@ const { place, data } = Astro.props;
 const L = langOf(Astro.url), T = ui(L);
 const n = data ? nowOf(data, new Date(), L) : null;
 const eveSsr = hourOf(new Date()) >= 20;
-const changeL = T.change(place.loc || place.name);
 ---
 <section class="lk-now">
   {/* Stedsnavnet i overskriften er selve stedsvalget, så det trenger ikke skrives to ganger. */}
@@ -21,8 +20,8 @@ const changeL = T.change(place.loc || place.name);
   <p class="lk-date" data-date></p>
   <div class="lk-hrow">
     <h1>{place.loc
-    ? <><span class="lk-h-pre">{T.weather}</span> <button type="button" class="lk-h-city" data-open-search aria-haspopup="dialog" aria-label={changeL}>{place.loc}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="mk-hint mk-hint-go" aria-hidden="true">{T.searchHint}</span></button></>
-    : <><button type="button" class="lk-h-city" data-open-search aria-haspopup="dialog" aria-label={changeL}>{place.name}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="mk-hint mk-hint-go" aria-hidden="true">{T.searchHint}</span></button><span class="lk-h-pre">{T.weatherSuffix}</span></>}</h1>
+    ? <><span class="lk-h-pre">{T.weather}</span> <button type="button" class="lk-h-city" data-open-search aria-haspopup="dialog">{place.loc}<span class="sr-only">{T.change}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="mk-hint mk-hint-go" aria-hidden="true">{T.searchHint}</span></button></>
+    : <><button type="button" class="lk-h-city" data-open-search aria-haspopup="dialog">{place.name}<span class="sr-only">{T.change}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="mk-hint mk-hint-go" aria-hidden="true">{T.searchHint}</span></button><span class="lk-h-pre">{T.weatherSuffix}</span></>}</h1>
   </div>
   <div class="lk-big" data-now hidden={!n}>
     <span class="lk-ico" data-ico set:html={n ? icon(n.hour.symbol, 64) : ''}></span>

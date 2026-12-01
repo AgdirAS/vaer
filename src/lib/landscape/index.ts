@@ -146,12 +146,24 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
   // Byens bilde: dag med lysstyrke etter lys, natt oppå. Setter sammen offscreen-canvas bare når
   // lyset eller natten endres (overgang ~600 ms); hvert bilde kopieres den bare over.
   const hasImages = (JSON.parse(root.dataset.images || '[]') as unknown[]).length > 0;
-  const load = (src?: string) => {
-    if (!src || !showLand) return null;
+  const ready = new WeakSet<HTMLImageElement>();
+  // `srcs`: adresser med mellomrom (AVIF, så WebP). Kan ikke nettleseren pakke ut den første, prøves neste.
+  const load = (srcs?: string) => {
+    const list = srcs?.split(' ').filter(Boolean) ?? [];
+    if (!list.length || !showLand) return null;
     const im = new Image();
-    im.decoding = 'async';
-    im.onload = () => { landKey = ''; kick(); };
-    im.src = src;
+    // decode() pakker ut bildet utenfor hovedtråden; ellers gjør første drawImage det synkront (~40 ms per bilde på telefon).
+    // Til det er ferdig regnes bildet som ikke lastet (ready), og landLayer venter.
+    const done = () => { ready.add(im); landKey = ''; kick(); };
+    const next = (i: number) => {
+      im.src = list[i]!;
+      im.decode().then(done, () => {
+        if (i + 1 < list.length) next(i + 1);
+        else if (im.complete && im.naturalWidth) done();
+        else im.onload = done;
+      });
+    };
+    next(0);
     return im;
   };
   const dayImg = load(root.dataset.day), nightImg = load(root.dataset.night);
@@ -161,9 +173,9 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
   const hasFilter = typeof (lc as { filter?: unknown }).filter === 'string';
   let landKey = '';
   function landLayer() {
-    if (!dayImg?.complete || !dayImg.naturalWidth) return null;
+    if (!dayImg || !ready.has(dayImg)) return null;
     const L = Math.round(cur.light * 50) / 50, N = Math.round(cur.night * 50) / 50;
-    const nightOk = !!nightImg?.complete && !!nightImg.naturalWidth;
+    const nightOk = !!nightImg && ready.has(nightImg);
     const key = `${L}|${N}|${nightOk}`;
     if (key === landKey) return landCv;
     landKey = key;
@@ -280,13 +292,19 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
     for (const key of Object.keys(SMOOTH) as (keyof typeof SMOOTH)[]) cur[key] = st[key];
   }
 
-  // Én sløyfe i skjermens bildefrekvens. For eksperiment begrenser ?fps=30 den.
+  // Én sløyfe, men ikke i full bildefrekvens når bare bakgrunnen lever: gress, vindpølse og skyer i 20 bilder/s,
+  // nedbør i 30 (regnstriper hakker ved 20), overganger (glidebryteren, dagsvalg) og lyn i full fart. Sparer batteri
+  // på telefon; farten følger dt, så bevegelsen er like rask. ?fps=60 (eller annet tall) gir fast tak for å sammenligne.
   let raf = 0, last = 0;
-  const cap = Number(new URLSearchParams(location.search).get('fps')) || 0;
-  const MIN_DT = cap ? 1000 / cap - 3 : 0;
+  const forcedFps = Number(new URLSearchParams(location.search).get('fps')) || 0;
+  const transitioning = () => cloudVel !== cloudTarget || lightning.bolts.length > 0 || lightning.flash > 0.003
+    || (Object.keys(SMOOTH) as (keyof typeof SMOOTH)[]).some((k) => cur[k] !== st[k]);
+  const fps = () => forcedFps || (transitioning() ? 0 : st.precip.n ? 30 : 20);
   function loop(now: number) {
     raf = 0;
-    if (last && MIN_DT && now - last < MIN_DT) { raf = requestAnimationFrame(loop); return; }
+    const cap = fps();
+    // 3 ms slingringsmonn, slik at 20 bilder/s blir hvert 3. skjermbilde på 60 Hz og ikke hvert 4.
+    if (last && cap && now - last < 1000 / cap - 3) { raf = requestAnimationFrame(loop); return; }
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     step(dt);

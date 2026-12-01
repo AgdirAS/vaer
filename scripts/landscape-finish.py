@@ -1,10 +1,11 @@
 """Klargjør landskapene til værsidene: PNG fra scripts/gen-landscape.ts (design/src/<slug>-<årstid>-day|night.png)
--> stedets mappe src/data/places/<slug>/<årstid>-day|night.webp (1536 px) og -960.webp (mobil).
+-> stedets mappe src/data/places/<slug>/<årstid>-day|night.webp (1536 px) og -960.webp (mobil), hver også som .avif
+(AVIF q60 er ~60 % mindre enn WebP q80 med samme kvalitet; WebP er reserve for nettlesere uten AVIF).
 
 Nattbildet er redigert fra dagbildet, men modellen klipper av og til bort bunnen. Komposisjonen er den samme,
 derfor brukes dagbildets alfakanal for natt, og der nattbildet er gjennomsiktig settes et mørklagt dagbilde inn.
 
-Bruk: python3 scripts/landscape-finish.py   (krever Pillow)
+Bruk: python3 scripts/landscape-finish.py   (krever Pillow ≥ 11.2 for AVIF)
 """
 import glob
 import os
@@ -28,8 +29,10 @@ def save(im, base, dn):
     for width in (1536, 960):
         # Premultiplied alfa (RGBa), slik at fargen på gjennomsiktige piksler ikke flyter ut i kantene.
         out = im if width == im.width else im.convert('RGBa').resize((width, round(im.height * width / im.width)), Image.LANCZOS).convert('RGBA')
-        out.save(f'{out_dir}/{name}{"" if width == 1536 else f"-{width}"}.webp', 'WEBP', quality=80, method=6)
-    print(slug, name, os.path.getsize(f'{out_dir}/{name}.webp') // 1024, 'KB')
+        file = f'{out_dir}/{name}{"" if width == 1536 else f"-{width}"}'
+        out.save(f'{file}.webp', 'WEBP', quality=80, method=6)
+        out.save(f'{file}.avif', 'AVIF', quality=60, speed=4)
+    print(slug, name, os.path.getsize(f'{out_dir}/{name}.webp') // 1024, 'KB webp,', os.path.getsize(f'{out_dir}/{name}.avif') // 1024, 'KB avif')
 
 
 import sys

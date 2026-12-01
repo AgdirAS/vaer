@@ -15,9 +15,11 @@ export function initScene(root: HTMLElement) {
   const pick = imgs.find((x) => x.season === want);
   if (pick) {
     const small = Math.max(innerWidth, innerHeight) * (devicePixelRatio || 1) <= 1100;
-    const day = (small && pick.day960) || pick.day;
+    // Flere adresser med mellomrom: AVIF først, så WebP (src/lib/landscape prøver dem i rekkefølge).
+    const both = (k: 'day' | 'night' | 'day960' | 'night960') => pick[k] && [pick.avif?.[k], pick[k]].filter(Boolean).join(' ');
+    const day = (small && both('day960')) || both('day')!;
     av.dataset.day = day;
-    av.dataset.night = (small && pick.night960) || pick.night || day;
+    av.dataset.night = (small && both('night960')) || both('night') || day;
   }
   return initLandscape(av);
 }

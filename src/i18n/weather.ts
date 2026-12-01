@@ -207,7 +207,8 @@ export const wx = dict({
 
 /** WeatherPage.astro (på serveren og i nettleseren). */
 export const ui = dict({
-  change: (loc: string) => `${loc}. Bytt sted`,
+  /** Skjult tekst etter stedsnavnet på stedsknappen (navnet er den synlige teksten). */
+  change: '. Bytt sted',
   share: 'Del',
   prevDays: 'Forrige dager', nextDays: 'Neste dager', days: 'Dager',
   play: 'Spill av varselet', playShort: 'Spill av',
@@ -258,7 +259,7 @@ export const ui = dict({
   lit: (n: number) => `${n} % opplyst`,
   polarNightH: 'Mørketid', midnightSunH: 'Midnattssol',
 }, {
-  change: (loc: string) => `${loc}. Byt stad`,
+  change: '. Byt stad',
   share: 'Del',
   prevDays: 'Førre dagar', nextDays: 'Neste dagar', days: 'Dagar',
   play: 'Spel av varselet', playShort: 'Spel av',
@@ -315,13 +316,13 @@ export const av = dict({ rise: 'Soloppgang', set: 'Solnedgang' }, { rise: 'Solop
 
 /** Header.astro. */
 export const gv = dict({
-  brand: 'Været', brandBy: 'fra Agdir', logoLabel: 'Været fra Agdir: kart over Norge',
+  brand: 'Været', brandBy: 'fra Agdir', logoMap: ': kart over Norge',
   sunToday: 'Sola i dag', sun: 'Sol', sunH: (loc: string) => `Sola ${loc} i dag`, twilight: 'Gry og skumring',
   more: 'Mer →', sunYear: 'Soloppgang og solnedgang hele året →',
   moonToday: 'Månen i dag', moon: 'Måne', moonH: (loc: string) => `Månen ${loc} i dag`, eclipses: 'Måneformørkelser', phases: 'Månefaser →',
   defLoc: 'i Oslo',
 }, {
-  brand: 'Været', brandBy: 'frå Agdir', logoLabel: 'Været frå Agdir: kart over Noreg',
+  brand: 'Været', brandBy: 'frå Agdir', logoMap: ': kart over Noreg',
   sunToday: 'Sola i dag', sun: 'Sol', sunH: (loc: string) => `Sola ${loc} i dag`, twilight: 'Gry og skumring',
   more: 'Meir →', sunYear: 'Soloppgang og solnedgang heile året →',
   moonToday: 'Månen i dag', moon: 'Måne', moonH: (loc: string) => `Månen ${loc} i dag`, eclipses: 'Måneformørkingar', phases: 'Månefasar →',

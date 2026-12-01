@@ -2,7 +2,7 @@
 // Språkvelger "Bokmål | Nynorsk": lenke til samme side på det andre språket (/oslo ↔ /nn/oslo). Uten informasjonskapsler og
 // omdirigeringer, bare lenker. Brukes av PageLayout.astro i bunnteksten; på byens fullskjermside kan den settes inn likt: <LanguageSwitch />.
 // `keepQuery`: beholder ?… (f.eks. ?fiske) hvis siden avhenger av det. `inline`: <span> (i tekstavsnitt) i stedet for <nav>.
-// `short`: topptekstknapp "NB | NN" (fullt navn i title og aria-label), ved siden av Del.
+// `short`: topptekstknapp "NB | NN" (fullt navn i title og som skjult tekst; aria-label må inneholde den synlige teksten), ved siden av Del.
 import { bare, href, LANGS, LANG_NAME, langOf } from '../i18n';
 import { t } from '../i18n/common';
 
@@ -14,7 +14,7 @@ const path = bare(Astro.url.pathname.replace(/(\/index)?(\.html)?\/?$/, '') || '
 const q = keepQuery ? Astro.url.search : '';
 ---
 <Tag class:list={['sprak', { 'sprak-short': short }, cls]} aria-label={t(L).lang} role={inline ? 'group' : undefined}>
-  {LANGS.map((l, i) => <>{i > 0 && <span aria-hidden="true">{short ? '|' : ' | '}</span>}<a href={href(l, path) + q} hreflang={l} lang={l} aria-current={l === L ? 'true' : undefined} title={short ? LANG_NAME[l] : undefined} aria-label={short ? LANG_NAME[l] : undefined}>{short ? l.toUpperCase() : LANG_NAME[l]}</a></>)}
+  {LANGS.map((l, i) => <>{i > 0 && <span aria-hidden="true">{short ? '|' : ' | '}</span>}<a href={href(l, path) + q} hreflang={l} lang={l} aria-current={l === L ? 'true' : undefined} title={short ? LANG_NAME[l] : undefined}>{short ? <>{l.toUpperCase()}<span class="sr-only"> {LANG_NAME[l]}</span></> : LANG_NAME[l]}</a></>)}
 </Tag>
 
 <style>

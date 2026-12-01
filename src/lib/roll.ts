@@ -5,8 +5,8 @@ const DIGITS = '0123456789';
 export function roll(el: HTMLElement, text: string) {
   if (el.dataset.roll === text) return;
   el.classList.add('roll');
-  // aria-label på <span> fungerer bare med rolle; barna er aria-hidden, så navnet kommer fra etiketten.
-  if (el.tagName === 'SPAN') el.setAttribute('role', 'img');
+  // Skjermlesere får verdien fra en skjult tekst (.sr-only); sifferhjulene er aria-hidden. (aria-label er ikke lov på
+  // dd og span uten rolle, og role=img på et tall er feil.)
   const shape = text.replace(/\d/g, '#');
   const cols = el.querySelectorAll<HTMLElement>('.roll-s');
   if (el.dataset.rollShape !== shape || !cols.length) {
@@ -16,8 +16,9 @@ export function roll(el: HTMLElement, text: string) {
     const prev = cols.length && el.dataset.roll ? [...el.dataset.roll].filter((ch) => /\d/.test(ch)) : null;
     const next = [...text].filter((ch) => /\d/.test(ch));
     el.dataset.rollShape = shape;
-    el.setAttribute('aria-label', text);
-    el.replaceChildren(...[...text].map((ch) => {
+    const sr = document.createElement('span');
+    sr.className = 'sr-only'; sr.textContent = text;
+    el.replaceChildren(sr, ...[...text].map((ch) => {
       if (!/\d/.test(ch)) {
         const s = document.createElement('span');
         s.className = 'roll-c'; s.setAttribute('aria-hidden', 'true'); s.textContent = ch;
@@ -43,7 +44,8 @@ export function roll(el: HTMLElement, text: string) {
     let k = 0;
     const digits = [...text].filter((ch) => /\d/.test(ch));
     for (const st of cols) st.style.transform = `translateY(${-+digits[k++]! * 10}%)`;
-    el.setAttribute('aria-label', text);
+    const sr = el.querySelector('.sr-only');
+    if (sr) sr.textContent = text;
     let i = 0;
     const plain = el.querySelectorAll<HTMLElement>('.roll-c');
     for (const ch of text) if (!/\d/.test(ch)) { const p = plain[i++]; if (p && p.textContent !== ch) p.textContent = ch; }

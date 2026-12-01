@@ -18,10 +18,10 @@ const caret = '<span class="gv-ball" aria-hidden="true"><svg viewBox="0 0 12 8" 
 const sunHref = href(L, slug ? `/${slug}/sol` : '/sol');
 ---
 <div class:list={['gv', { 'gv-stack': stack }]} data-header data-lat={lat} data-lon={lon}>
-  {part !== 'dd' && <a href={href(L, '/')} class="gv-logo" aria-current={home ? 'page' : undefined} aria-label={home ? undefined : T.logoLabel}><svg class="gv-mark" aria-hidden="true" viewBox="0 89.29 91.87 90.49" fill="currentColor"><polygon points="45.94 89.29 31.34 118.04 62.68 179.78 91.87 179.78 45.94 89.29"/><polygon points="0 179.78 35.01 179.78 17.5 145.3 0 179.78"/></svg><span class="gv-word"><span>{T.brand}</span><small class="gv-by">{T.brandBy}</small></span></a>}
+  {part !== 'dd' && <a href={href(L, '/')} class="gv-logo" aria-current={home ? 'page' : undefined}><svg class="gv-mark" aria-hidden="true" viewBox="0 89.29 91.87 90.49" fill="currentColor"><polygon points="45.94 89.29 31.34 118.04 62.68 179.78 91.87 179.78 45.94 89.29"/><polygon points="0 179.78 35.01 179.78 17.5 145.3 0 179.78"/></svg><span class="gv-word"><span>{T.brand}</span><small class="gv-by"><span class="sr-only"> </span>{T.brandBy}</small></span>{!home && <span class="sr-only">{T.logoMap}</span>}</a>}
   {part !== 'logo' && <>
   <details class="gv-dd" data-dd>
-    <summary aria-label={T.sunToday}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>{stack && <span class="gv-l">{T.sun}</span>}{stack ? <span class="gv-tt"><span data-g="sunUp">{f.sunUp}</span><span data-g="sunDown">{f.sunDown}</span></span> : <span data-g="sunShort">{f.sunShort}</span>}{stack && <Fragment set:html={caret} />}</summary>
+    <summary><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>{stack && <span class="gv-l">{T.sun}</span>}{stack ? <span class="gv-tt"><span data-g="sunUp">{f.sunUp}</span><span data-g="sunDown">{f.sunDown}</span></span> : <span data-g="sunShort">{f.sunShort}</span>}{stack && <Fragment set:html={caret} />}<span class="sr-only">{T.sunToday}</span></summary>
     <div class="gv-pop">
       <p class="gv-pop-h">{T.sunH(loc)}</p>
       <p class="gv-pop-big" data-g="sun">{f.sun}</p>
@@ -32,9 +32,9 @@ const sunHref = href(L, slug ? `/${slug}/sol` : '/sol');
     </div>
   </details>
   <details class="gv-dd" data-dd>
-    <summary aria-label={T.moonToday}>{stack
+    <summary>{stack
         ? <><span class="gv-moonrow"><span class="gv-moon" data-g="moonIcon" set:html={f.moonIcon} /><span data-g="moonShort">{f.moonShort}</span></span><span class="gv-l">{T.moon}</span><span class="gv-tt"><span data-g="moonUp">{f.moonUp}</span><span data-g="moonDown">{f.moonDown}</span></span><Fragment set:html={caret} /></>
-        : <><span class="gv-moon" data-g="moonIcon" set:html={f.moonIcon} /><span data-g="moonShort">{f.moonShort}</span></>}</summary>
+        : <><span class="gv-moon" data-g="moonIcon" set:html={f.moonIcon} /><span data-g="moonShort">{f.moonShort}</span></>}<span class="sr-only">{T.moonToday}</span></summary>
     <div class="gv-pop">
       <p class="gv-pop-h">{T.moonH(loc)}</p>
       <p class="gv-pop-big" data-g="moon">{f.moon}</p>

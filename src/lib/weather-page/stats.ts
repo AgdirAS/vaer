@@ -5,8 +5,8 @@ import type { PageCtx } from './context';
 
 /** `today`: dagen for den valgte tiden, `fl`: følt temperatur. */
 export function showStats({ root, $, L, UI, lat, lon }: PageCtx, d: CityData, h: Hour, t: Date, today: Day | undefined, fl: number) {
-  // De store tallene (dd) endres med sifferhjul, forklaringene vanlig.
-  const set = (k: string, v: string) => { const e = root.querySelector<HTMLElement>(`[data-s="${k}"]`); if (!e) return; if (e.tagName === 'DD' && /\d/.test(v)) roll(e, v); else { e.textContent = v; delete e.dataset.roll; e.classList.remove('roll'); } };
+  // De store tallene (.lk-st-v) endres med sifferhjul, forklaringene vanlig.
+  const set = (k: string, v: string) => { const e = root.querySelector<HTMLElement>(`[data-s="${k}"]`); if (!e) return; if (e.classList.contains('lk-st-v') && /\d/.test(v)) roll(e, v); else { e.textContent = v; delete e.dataset.roll; e.classList.remove('roll'); } };
   set('stemp', temp(h.temp));
   set('stemp2', Math.round(fl) !== Math.round(h.temp) ? UI.feels(temp(fl)) : windWord(h.wind, L));
   set('wind', `${num(h.wind)} m/s`);

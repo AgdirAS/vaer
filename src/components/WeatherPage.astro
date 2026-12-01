@@ -31,7 +31,6 @@ const isCity = src === place.slug;
 // /<sted>/sol finnes for byer (t: 'by').
 const sunPage = Astro.props.sunPage ?? isCity;
 // Fiskesiden (fishing) finnes for 31 byer; for et sted brukes nærmeste by (værdataene kommer også derfra).
-const changeL = T.change(place.loc || place.name);
 ---
 <main class="lk" data-place={place.slug} data-src={src} data-lat={place.lat} data-lon={place.lon} data-muni={muni} data-coast={coast ? '' : undefined} data-mountain={fallback === 'fjell' || fallback === 'vidde' ? '' : undefined}>
   <Landscape slug={scene} fallback={fallback} />
@@ -40,7 +39,7 @@ const changeL = T.change(place.loc || place.name);
   <header class="lk-top">
     <div class="lk-brand">
       <Header part="logo" />
-      <button type="button" class="lk-bcity" data-open-search aria-haspopup="dialog" aria-label={changeL}>{place.loc || place.name}<svg viewBox="0 0 12 8" width="10" height="7" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="lk-bcity" data-open-search aria-haspopup="dialog">{place.loc || place.name}<span class="sr-only">{T.change}</span><svg viewBox="0 0 12 8" width="10" height="7" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="lk-hacts" data-hacts></div>
     <div class="lk-acts">

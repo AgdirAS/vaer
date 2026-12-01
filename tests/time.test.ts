@@ -31,6 +31,18 @@ describe('Oslo-tid', () => {
     expect(hours('2026-10-25')).toBe(25);
     expect(hours('2026-12-01')).toBe(24);
   });
+
+  test('huskede dag/time/hhmm er lik toLocale*String rundt sommertidsskiftene', () => {
+    const opt = { timeZone: 'Europe/Oslo' } as const;
+    for (const from of [Date.UTC(2026, 2, 28, 12), Date.UTC(2026, 9, 24, 12), Date.UTC(1999, 11, 31, 12)]) {
+      for (let t = from; t < from + 36 * 3600e3; t += 7 * 60e3 + 13e3) {
+        expect(dayKey(t)).toBe(new Date(t).toLocaleDateString('sv-SE', opt));
+        expect(hourOf(t)).toBe(Number(new Date(t).toLocaleString('en-GB', { ...opt, hour: '2-digit', hourCycle: 'h23' })));
+        expect(hhmm(t)).toBe(new Date(t).toLocaleTimeString('en-GB', { ...opt, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
+      }
+    }
+    expect(dayKey('ikke en dato')).toBe('Invalid Date');
+  });
 });
 
 describe('Sol', () => {

@@ -3,7 +3,7 @@
 // (met.no, oppdateres hver time :15). Siden er statisk, men bygges på nytt hver time med dagens data
 // (src/lib/weather-text.ts), så nå-blokken og dagene er allerede HTML; nettleseren tegner dem på nytt med ferskere data.
 // Delene: WeatherTimePanel (dager og glidebryter), WeatherNow (været nå, "Hva ta på", "Fiske"), WeatherStats
-// (indikatorer), WeatherDayDialog ("Hele dagen"); skriptet ligger i src/lib/weather-page/.
+// (indikatorer), WeatherDayDialog ("Hele dagen"), WeatherAlertDialog (farevarsel); skriptet ligger i src/lib/weather-page/.
 import Landscape from './Landscape.astro';
 import Search from './Search.astro';
 import Header from './Header.astro';
@@ -14,6 +14,7 @@ import WeatherTimePanel from './WeatherTimePanel.astro';
 import WeatherNow from './WeatherNow.astro';
 import WeatherStats from './WeatherStats.astro';
 import WeatherDayDialog from './WeatherDayDialog.astro';
+import WeatherAlertDialog from './WeatherAlertDialog.astro';
 import { type Spot } from '../data/places';
 import type { SceneId } from '../data/scenes';
 import { type CityData } from '../lib/weather';
@@ -60,6 +61,7 @@ const changeL = T.change(place.loc || place.name);
   </section>
 
   <WeatherDayDialog />
+  <WeatherAlertDialog />
 
   <Search current={place.slug} />
 </main>

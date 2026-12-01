@@ -40,8 +40,6 @@ const changeL = T.change(place.loc || place.name);
     <ul class="lk-warn" data-alerts hidden></ul>
     <ul class="lk-warn" data-warn hidden></ul>
   </div>
-  {/* Offisielt farevarsel (MET) som er trykket på: beskrivelse, råd og tidsrom (src/lib/weather-page/official-alerts.ts). */}
-  <div class="lk-alertpop" data-alert-pop role="region" aria-live="polite" hidden></div>
   {/* Indikatorer som merker: ikon, navn, verdi og forklaring. Dag og måne ligger i toppen. */}
   <p class="lk-msg" data-msg hidden={!!n}>{T.loading}</p>
   <details class="lk-wb" data-wear data-wait>
@@ -146,13 +144,6 @@ const changeL = T.change(place.loc || place.name);
   .lk-warn :global(.lk-wo-red) { background: rgba(230, 40, 40, 0.97); color: #FFFFFF; }
   .lk-warn :global(.lk-w.lk-wo)::before { content: ''; width: 16px; height: 14px; border-radius: 0; background: #1B1405; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
   .lk-warn :global(.lk-w.lk-wo-red)::before { background: #FFFFFF; }
-  .lk-warn :global(.lk-wo[aria-expanded='true']) { outline: 2px solid rgba(255, 255, 255, 0.85); outline-offset: 2px; }
-  .lk-alertpop { max-width: 560px; margin: 10px auto 0; padding: 12px 14px; border-radius: calc(12px * var(--sq, 1)); background: rgba(10, 24, 30, 0.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); text-align: left; font-size: 14px; line-height: 1.45; text-shadow: none; }
-  .lk-alertpop[hidden] { display: none; }
-  .lk-alertpop :global(p) { margin: 0 0 6px; }
-  .lk-alertpop :global(.lk-ap-h) { font-family: var(--f-head); font-weight: 700; font-size: 15px; }
-  .lk-alertpop :global(.lk-ap-when), .lk-alertpop :global(.lk-ap-src) { opacity: 0.75; font-size: 13px; }
-  .lk-alertpop :global(a) { color: #FFE7A8; }
   .lk-warn :global(.lk-w)::before { content: '!'; display: inline-grid; place-items: center; align-self: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(27, 20, 5, 0.85); color: #FFE7A8; font-size: 11px; font-weight: 800; }
   .lk-temp { text-shadow: 0 0 34px var(--tg, rgba(5, 14, 20, 0.5)), 0 0 12px var(--tg, rgba(5, 14, 20, 0.5)); font-family: var(--f-head); font-weight: 700; font-size: clamp(68px, 9vw, 128px); line-height: 0.9; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
   .lk-desc p { margin: 0; color: var(--muted); font-size: 16px; }

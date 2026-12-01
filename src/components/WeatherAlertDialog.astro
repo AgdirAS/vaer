@@ -1,0 +1,34 @@
+---
+// Farevarsel i eget vindu (MET eller NVE): nivåstripe, tittel, område og tidsrom, varselteksten, råd, lenke og kilde.
+// Fylles av src/lib/weather-page/official-alerts.ts når et varselmerke trykkes. Samme utseende som "Hele dagen".
+import { langOf } from '../i18n';
+import { ui } from '../i18n/weather';
+
+const T = ui(langOf(Astro.url));
+---
+<dialog class="lk-ad" data-ad aria-labelledby="lk-ad-h">
+  <form method="dialog" class="lk-ad-in">
+    <div class="lk-ad-head">
+      <div><h2 id="lk-ad-h" data-ad-h></h2><p data-ad-when></p></div>
+      <button type="submit" class="lk-ad-x" aria-label={T.close}>×</button>
+    </div>
+    <div class="lk-ad-body" data-ad-body></div>
+  </form>
+</dialog>
+
+<style>
+  .lk-ad { width: min(520px, calc(100vw - 24px)); max-height: min(640px, calc(100svh - 32px)); padding: 0; border: 1px solid var(--glass-line); border-top: 6px solid var(--ad-c, #FFD628); border-radius: calc(18px * var(--sq, 1)); background: rgba(10, 24, 30, 0.95); color: var(--ink); backdrop-filter: blur(14px); text-shadow: none; }
+  .lk-ad.yellow { --ad-c: #FFD628; }
+  .lk-ad.orange { --ad-c: #FF8C1E; }
+  .lk-ad.red { --ad-c: #E62828; }
+  .lk-ad::backdrop { background: rgba(3, 10, 14, 0.5); }
+  .lk-ad-in { display: flex; flex-direction: column; max-height: inherit; }
+  .lk-ad-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 10px; border-bottom: 1px solid var(--glass-line); }
+  .lk-ad-head h2 { margin: 0; font-family: var(--f-head); font-size: 20px; font-weight: 700; }
+  .lk-ad-head p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+  .lk-ad-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: calc(11px * var(--sq, 1)); background: rgba(255, 255, 255, 0.08); color: inherit; font-size: 24px; cursor: pointer; }
+  .lk-ad-body { overflow-y: auto; padding: 12px 16px 16px; font-size: 15px; line-height: 1.5; }
+  .lk-ad-body :global(p) { margin: 0 0 10px; }
+  .lk-ad-body :global(a) { color: #FFE7A8; }
+  .lk-ad-body :global(.lk-ad-src) { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+</style>

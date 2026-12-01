@@ -19,25 +19,33 @@ function at(iso: string, L: PageCtx['L']): string {
 export function officialAlerts(ctx: PageCtx, warn: WarningChips) {
   const { $, L, root } = ctx;
   const T = ta(L);
-  const list = $('[data-alerts]'), pop = $('[data-alert-pop]');
+  const list = $('[data-alerts]'), dlg = $('dialog[data-ad]') as HTMLDialogElement;
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   const place = { lat: ctx.lat, lon: ctx.lon, muni: root.dataset.muni, coast: root.dataset.coast != null };
   const mountain = root.dataset.mountain != null;
-  let open: string | null = null;
-
+  /** Varselet i eget vindu (WeatherAlertDialog.astro). */
   function detail(a: Alert) {
-    const now = Date.now(), started = Date.parse(a.from) <= now;
-    pop.replaceChildren();
-    const h = document.createElement('p'); h.className = 'lk-ap-h';
+    const now = Date.now(), started = Date.parse(a.from) <= now, nve = a.src === 'nve';
+    dlg.className = `lk-ad ${a.level}`;
     // Snøskred har faregraden i navnet («Snøskred, faregrad 3 (betydelig)»); de andre får fargenivået.
-    h.textContent = a.kind === 'avalanche' ? a.event : `${a.event}, ${T.level[a.level]}${a.sea ? ` ${T.sea}` : ''}`;
-    const when = document.createElement('p'); when.className = 'lk-ap-when';
-    when.textContent = `${a.area} · ${started ? '' : `${T.from(at(a.from, L))} `}${T.until(at(a.to, L))}`;
-    const body = document.createElement('p'); body.textContent = a.description;
-    pop.append(h, when, body);
-    if (a.instruction) { const adv = document.createElement('p'); adv.innerHTML = '<b></b> '; adv.querySelector('b')!.textContent = `${T.advice}:`; adv.append(a.instruction); pop.append(adv); }
-    const nve = a.src === 'nve';
-    if (a.web.startsWith('https://')) { const link = document.createElement('a'); link.href = a.web; link.rel = 'noopener'; link.target = '_blank'; link.textContent = nve ? T.moreNve : T.more; pop.append(link); }
-    const src = document.createElement('p'); src.className = 'lk-ap-src'; src.textContent = nve ? T.sourceNve : T.source; pop.append(src);
+    $('[data-ad-h]').textContent = a.kind === 'avalanche' ? a.event : `${a.event}, ${T.level[a.level]}${a.sea ? ` ${T.sea}` : ''}`;
+    $('[data-ad-when]').textContent = `${a.area} · ${started ? '' : `${T.from(at(a.from, L))} `}${T.until(at(a.to, L))}`;
+    const body = $('[data-ad-body]');
+    const p = (text: string, label?: string) => {
+      const el = document.createElement('p');
+      if (label) { const b = document.createElement('b'); b.textContent = `${label}: `; el.append(b); }
+      el.append(text);
+      return el;
+    };
+    body.replaceChildren(p(a.description));
+    if (a.instruction) body.append(p(a.instruction, T.advice));
+    if (a.web.startsWith('https://')) {
+      const link = document.createElement('a'); link.href = a.web; link.rel = 'noopener'; link.target = '_blank';
+      link.textContent = nve ? T.moreNve : T.more;
+      body.append(link);
+    }
+    const src = p(nve ? T.sourceNve : T.source); src.className = 'lk-ad-src'; body.append(src);
+    dlg.showModal();
   }
 
   /** `all`: MET og NVE flom/jordskred for hele landet (filtreres her); `here`: snøskred for stedets region (gjelder stedet). */
@@ -49,17 +57,12 @@ export function officialAlerts(ctx: PageCtx, warn: WarningChips) {
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.type = 'button'; b.className = `lk-w lk-wo lk-wo-${a.level}`;
-      b.setAttribute('aria-expanded', 'false');
+      b.setAttribute('aria-haspopup', 'dialog');
       b.innerHTML = '<b></b> <span class="lk-w-at"></span>';
       b.querySelector('b')!.textContent = a.event;
       b.querySelector('.lk-w-at')!.textContent = `${T.official}${a.sea ? ` ${T.sea}` : ''}`;
       b.title = `${a.event}, ${T.level[a.level]}: ${a.area}`;
-      b.addEventListener('click', () => {
-        open = open === a.id ? null : a.id;
-        list.querySelectorAll('button').forEach((x) => x.setAttribute('aria-expanded', String(x === b && open === a.id)));
-        if (open) detail(a);
-        pop.hidden = !open;
-      });
+      b.addEventListener('click', () => detail(a));
       li.append(b);
       return li;
     }));

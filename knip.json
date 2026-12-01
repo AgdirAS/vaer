@@ -26,6 +26,7 @@
   ],
   "ignoreUnresolved": [
     "./entry.mjs",
-    "./static-pages.mjs"
+    "./static-pages.mjs",
+    "./build-id.mjs"
   ]
 }

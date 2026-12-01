@@ -15,6 +15,7 @@
 // hurtigbuffer kan holde på den selv etter purge.
 import astro from './entry.mjs';
 import STATIC_PAGES from './static-pages.mjs';
+import BUILD from './build-id.mjs';
 
 const HTML_TTL = 3600, STALE_TTL = 86400;
 
@@ -30,11 +31,13 @@ export default {
       if (asset.status !== 404 || (request.method !== 'GET' && request.method !== 'HEAD')) return asset;
     }
 
-    // Ved behov: hurtigbuffer etter sti (uten ?s= osv., innholdet avhenger ikke av dem).
+    // Ved behov: hurtigbuffer etter sti (uten ?s= osv., innholdet avhenger ikke av dem) og bygg: etter en publisering
+    // (ny kode, nye bilder) gis aldri sider fra forrige bygg.
     const cache = caches.default;
-    const key = new Request(`${url.origin}${url.pathname}`);
+    const key = new Request(`${url.origin}${url.pathname}?b=${BUILD}`);
+    const origin = new Request(`${url.origin}${url.pathname}`);
     const render = async () => {
-      const res = await astro.fetch(new Request(key, request), env, ctx);
+      const res = await astro.fetch(new Request(origin, request), env, ctx);
       if (res.status !== 200) return res;
       const stored = new Response(res.body, res);
       stored.headers.set('Cache-Control', `public, max-age=${STALE_TTL}`);

@@ -16,6 +16,8 @@ cp deploy/pages/_worker.mjs "$c/_worker.js/index.js"
 # Stier til statiske sider for workeren (så ASSETS ikke spørres om stedsstier, se _worker.mjs).
 (cd "$c" && find . -name '*.html' ! -name '404.html' ! -path './_worker.js/*' | sed 's|^\.||; s|\.html$||' | sort) |
   bun -e 'const l = (await Bun.stdin.text()).split("\n").filter(Boolean); console.log(`export default new Set(${JSON.stringify(l)});`)' > "$c/_worker.js/static-pages.mjs"
+# Bygg-ID i workerens hurtigbuffernøkkel: hver publisering begynner med ferske bygdesider (ingen manuell tømming).
+echo "export default '$(date -u +%Y%m%d%H%M%S)';" > "$c/_worker.js/build-id.mjs"
 
 # _routes.json: hvor _worker.js ikke kalles i det hele tatt (rent statisk, uten å telle som Functions-forespørsel). Sammen med include
 # maks. 100 regler, derfor etter prioritet: felles sider på begge språk, så byer (de store først) i nb og nn,

@@ -2,9 +2,11 @@
 // vurdering 1–4. Astronomi: hovedperioder rundt månens øvre og nedre kulminasjon (±1 t), de små rundt
 // månens opp- og nedgang (±30 min); pluss for dagen hvis nær nymåne eller fullmåne og hvis perioden faller sammen med
 // soloppgang eller solnedgang. Vær (hvis det finnes varsel): trykkutvikling, vindstyrke og
-// vindretning, skyer, nedbør, varme, avkjøling (etter fiskeres observasjoner; torden bare advarer). Teorien har ikke solid vitenskapelig grunnlag; værdelen er vår egen formel,
+// vindretning, skyer, nedbør, varme, avkjøling (etter fiskeres observasjoner; torden bare advarer). Ved sjøen også
+// tidevann (skifte i en hovedperiode) og bølger (src/lib/sea.ts). Teorien har ikke solid vitenskapelig grunnlag; værdelen er vår egen formel,
 // derfor vises årsakene alltid på sidene også. Rene funksjoner: bygg og nettleser.
-import { dayKey, moonTimes, sunTimes, type Hour } from './weather';
+import { dayKey, moonTimes, num, sunTimes, type Hour } from './weather';
+import { tidesIn, type Sea } from './sea';
 import { moonPosition } from './sky/astro';
 import type { Lang } from '../i18n';
 import { t as tf } from '../i18n/fishing';
@@ -78,7 +80,8 @@ export function periods(key: string, lat: number, lon: number, L: Lang): Period[
 }
 
 /** Dagens vurdering. `hours` — timene i dette stedets varsel (kan være alle, funksjonen velger selv dagen). */
-export function fishDay(key: string, lat: number, lon: number, hours: Hour[] | null | undefined, L: Lang): FishDay {
+/** `sea` (valgfritt, steder ved sjøen): tidevann og bølger fra src/lib/sea.ts. */
+export function fishDay(key: string, lat: number, lon: number, hours: Hour[] | null | undefined, L: Lang, sea?: Sea | null): FishDay {
   const ps = periods(key, lat, lon, L);
   const y = tf(L).why;
   const reasons: FishDay['reasons'] = [];
@@ -157,6 +160,14 @@ export function fishDay(key: string, lat: number, lon: number, hours: Hour[] | n
       if (dT <= -6) { s -= 0.5; reasons.push({ text: y.cold(Math.round(dT)), good: false }); }
     }
   }
+
+  // Havet: tidevannsskifte (flo eller fjære) innenfor en hovedperiode (±45 min) er en av de beste fisketidene langs kysten;
+  // høye bølger i dagens lyse del gjør fiske fra båt vanskelig.
+  if (sea?.tides.length && ps.some((p) => p.kind === 'major' && tidesIn(sea, p.start.valueOf() - 45 * MIN, p.end.valueOf() + 45 * MIN).length)) {
+    s += 0.5; reasons.push({ text: y.tide, good: true });
+  }
+  const waves = (sea?.ocean ?? []).filter((o) => { const t = Date.parse(o.t); return t >= from && t <= to && o.wave != null; }).map((o) => o.wave!);
+  if (waves.length && Math.max(...waves) >= 2.5) { s -= 0.5; reasons.push({ text: y.waves(num(Math.max(...waves))), good: false }); }
 
   // Terskler valgt slik at 4 fisker er sjeldent (etter månen alene bare de beste dagene, med vær — rundt 10 %).
   const score = s < 1.75 ? 1 : s < 2.5 ? 2 : s < 3 ? 3 : 4;

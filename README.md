@@ -45,7 +45,8 @@ Made by [Agdir](https://agdir.no) (Agdir Drift AS, Arendal).
 - **Forecast** from MET Norway: now, 48 hours and the days ahead, what to wear, the official warnings for the place (MET weather warnings and NVE flood, landslide and avalanche
   warnings), and radar
   nowcasting: «Regn om ca. 15 min»
-- **Fishing calendar** with solunar periods and the sea fishing rules from Fiskeridirektoratet
+- **Fishing calendar** with solunar periods, tides, waves and sea temperature for places by the sea, and the sea
+  fishing rules from Fiskeridirektoratet
 - **Climate** for the curated places from ERA5, and **station measurements** from NIBIO for any place
 - **Private by design**: no cookies, no analytics, no third‑party scripts or fonts; the browser never talks to met.no
 
@@ -120,6 +121,7 @@ lives in one folder. See [CONTRIBUTING.md](CONTRIBUTING.md) (in Norwegian) and t
 - Station measurements: [NIBIO Landbruksmeteorologisk tjeneste](https://lmt.nibio.no) (LMT)
 - Relief: [Natural Earth](https://www.naturalearthdata.com) and [AWS Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 - Sun and moon formulas: [SunCalc](https://github.com/mourner/suncalc) (BSD‑2) and J. Meeus, *Astronomical Algorithms*
+- Tides: [Kartverket](https://www.kartverket.no/til-sjos/se-havniva), CC BY 4.0; waves and sea temperature: MET Norway Oceanforecast
 - Flood, landslide and avalanche warnings: [NVE Varsom](https://www.varsom.no) (NLOD)
 - Northern lights: planetary Kp index forecast from [NOAA SWPC](https://www.swpc.noaa.gov) (public domain)
 - Lunar eclipses: NASA GSFC

@@ -12,6 +12,7 @@ import { showFish } from './fish-panel';
 import { initHeaderButtons } from './header-buttons';
 import { hourlyLists, type HourlyLists } from './hourly-lists';
 import type { Nowcast } from '../nowcast';
+import type { Sea } from '../sea';
 import { eveLineOf, precipChip, showNow, type PrecipChip } from './now';
 import { initScene } from './scene';
 import { createSlider } from './slider';
@@ -43,9 +44,12 @@ export function initWeatherPage(root: HTMLElement) {
 
   // Kp (nordlys) hentes sammen med værdataene, så første tegning har det; uten Kp tegnes ikke nordlys.
   const kpLoaded = aurora.load();
+  // Havet (tidevann, bølger, sjøtemperatur) bare for steder ved sjøen; brukes i fiskepanelet og fiskevurderingen.
+  const seaLoaded = root.dataset.coast == null ? Promise.resolve() : fetch(`/data/sea/${root.dataset.src || slug}.json`)
+    .then((r) => (r.ok ? r.json() : null)).then((s: { sea: Sea } | null) => fish.setSea(s?.sea ?? null)).catch(() => {});
   fetch(`/data/${root.dataset.src || slug}.json`, { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-    .then((d: CityData) => kpLoaded.then(() => d))
+    .then((d: CityData) => Promise.all([kpLoaded, seaLoaded]).then(() => d))
     // Bare feil ved henting gir «datafeil»; feil i render() skal synes i konsollen, ikke skjules som datafeil.
     .then((d: CityData) => render(ctx, d, { fish, warn, hp, draw, cast, aurora }), (e) => { console.warn('vaer: /data', e); ctx.$('[data-msg]').textContent = ctx.UI.error; });
 }

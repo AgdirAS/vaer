@@ -1,6 +1,7 @@
 // Fiske: vurdering for den valgte dagen, perioder (de som har gått i dag svake) og årsaker.
 import { fishIcons, kindOf, type Period } from '../fishing';
-import { dayKey, dayName, hhmm } from '../weather';
+import { nextTides, oceanAt } from '../sea';
+import { dayKey, dayName, hhmm, num, temp } from '../weather';
 import type { PageCtx, PageText } from './context';
 import type { FishCache } from './fish';
 
@@ -25,4 +26,13 @@ export function showFish({ $, L, UI }: PageCtx, fish: FishCache, t: Date, live: 
     $('[data-fish-per]').innerHTML = head + left.slice(1).map((p) => per(p)).join('');
   } else $('[data-fish-per]').innerHTML = fd.periods.map((p) => per(p)).join('') || UI.none;
   $('[data-fish-why]').textContent = fd.reasons.map((r) => `${r.good ? '+' : '−'} ${r.text}`).join(' · ') + (fd.weather ? '' : UI.fishUnknown);
+  // Havet (steder ved sjøen): sjøtemperatur og bølger ved den valgte tiden, neste flo og fjære.
+  const sea = fish.sea(), seaEl = $('[data-fish-sea]');
+  const o = sea && oceanAt(sea, t.valueOf()), tides = sea ? nextTides(sea, t.valueOf()) : {};
+  const parts = [
+    o?.temp != null ? UI.seaTemp(temp(o.temp)) : '', o?.wave != null ? UI.waves(num(o.wave)) : '',
+    tides.high ? `${UI.high} ${hhmm(tides.high.t)}` : '', tides.low ? `${UI.low} ${hhmm(tides.low.t)}` : '',
+  ].filter(Boolean);
+  seaEl.textContent = parts.join(' · ');
+  (seaEl.parentElement as HTMLElement).hidden = !parts.length;
 }

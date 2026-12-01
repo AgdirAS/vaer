@@ -64,6 +64,7 @@ const changeL = T.change(place.loc || place.name);
     <div class="vaer-wear-pop">
       <p class="lk-fish-score"><span class="lk-fz" data-fish-ico></span> <span data-fish-word></span></p>
       <p><b>{T.fishWhen}</b> <span data-fish-per></span></p>
+      <p hidden><b>{T.seaH}</b> <span data-fish-sea></span></p>
       <details class="lk-fish-why"><summary>{T.fishWhy}</summary><p data-fish-why></p></details>
       <p class="lk-fish-more"><a href={href(L, `/${place.slug}/fiske`)}>{T.fishMore(place.loc || T.inName(place.name))}</a></p>
     </div>

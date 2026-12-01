@@ -11,7 +11,8 @@ import { fishCache, type FishCache } from './fish';
 import { showFish } from './fish-panel';
 import { initHeaderButtons } from './header-buttons';
 import { hourlyLists, type HourlyLists } from './hourly-lists';
-import { eveLineOf, showNow } from './now';
+import type { Nowcast } from '../nowcast';
+import { eveLineOf, precipChip, showNow, type PrecipChip } from './now';
 import { initScene } from './scene';
 import { createSlider } from './slider';
 import { initStatMenus, showStats } from './stats';
@@ -30,22 +31,29 @@ export function initWeatherPage(root: HTMLElement) {
   const warn = warningChips(ctx);
   // Farevarslene hentes parallelt med været; de er uavhengige av værdataene.
   officialAlerts(ctx, warn).load();
+  // Radar de neste 90 min (MET Nowcast); uten den (Svalbard, radar nede) brukes timesvarselet.
+  const cast = precipChip(ctx);
+  fetch(`/data/nowcast/${root.dataset.src || slug}.json`, { cache: 'no-cache' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((n: { nowcast: Nowcast | null } | null) => cast.nowcast(n?.nowcast ?? null))
+    .catch(() => {});
   const hp = hourlyLists(ctx);
 
   fetch(`/data/${root.dataset.src || slug}.json`, { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     // Bare feil ved henting gir «datafeil»; feil i render() skal synes i konsollen, ikke skjules som datafeil.
-    .then((d: CityData) => render(ctx, d, { fish, warn, hp, draw }), (e) => { console.warn('vaer: /data', e); ctx.$('[data-msg]').textContent = ctx.UI.error; });
+    .then((d: CityData) => render(ctx, d, { fish, warn, hp, draw, cast }), (e) => { console.warn('vaer: /data', e); ctx.$('[data-msg]').textContent = ctx.UI.error; });
 }
 
 interface Parts {
   fish: FishCache;
   warn: WarningChips;
+  cast: PrecipChip;
   hp: HourlyLists;
   draw: ReturnType<typeof initScene>;
 }
 
-function render(ctx: PageCtx, d: CityData, { fish, warn, hp, draw }: Parts) {
+function render(ctx: PageCtx, d: CityData, { fish, warn, hp, draw, cast }: Parts) {
   const { $, UI, lat, lon } = ctx;
   const raw = d.hours;
   d.hours = hourly(d.hours); // 6 t-steg → timer, slik at hver dag har 24
@@ -65,7 +73,7 @@ function render(ctx: PageCtx, d: CityData, { fish, warn, hp, draw }: Parts) {
   // Dagsvalget lages etter glidebryteren (det trenger den); glidebryteren tegner første gang i start().
   let strip: DayStrip | undefined;
   const slider = createSlider(ctx, tl, {
-    show: (h, t, live) => show(ctx, d, h, t, live, { fish, warn, hp, eveLine }),
+    show: (h, t, live) => show(ctx, d, h, t, live, { fish, warn, hp, eveLine, cast }),
     draw: (t, hour) => draw({ t, hour, lat, lon, uvDay: null }),
     twilight: track.twilight,
     day: (wk) => {
@@ -82,11 +90,11 @@ function render(ctx: PageCtx, d: CityData, { fish, warn, hp, draw }: Parts) {
 }
 
 /** Nå-panelet, "Hva ta på", fiskevinduet og indikatorene for timen `h` (øyeblikket `t`; `live` — nå). */
-function show(ctx: PageCtx, d: CityData, h: Hour, t: Date, live: boolean, p: { fish: FishCache; warn: WarningChips; hp: HourlyLists; eveLine: string }) {
+function show(ctx: PageCtx, d: CityData, h: Hour, t: Date, live: boolean, p: { fish: FishCache; warn: WarningChips; hp: HourlyLists; eveLine: string; cast: PrecipChip }) {
   p.warn.at(live ? undefined : t.valueOf());
   const today = d.days.find((x) => x.date === dayKey(t)) ?? d.days[0];
   const fl = feelsLike(h.temp, h.wind, h.hum);
-  showNow(ctx, h, today, fl, live, p.eveLine, p.warn.raw());
+  showNow(ctx, h, today, fl, live, p.eveLine, p.warn.raw(), p.cast);
   showWear(ctx, h, t, fl);
   showFish(ctx, p.fish, t, live);
   p.hp.update(d, h);

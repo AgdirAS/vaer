@@ -7,7 +7,8 @@ import { dayKey, feelsLike, hhmm, hourOf, temp, type Hour } from './weather';
 import type { AlertKind } from './metalerts';
 
 const isWet = (h: Hour) => (h.precip ?? 0) / h.span >= 0.1;
-const kindOf = (h: Hour | undefined): 'snow' | 'sleet' | 'rain' => {
+/** Hva som faller (snø, sludd, regn) etter timens symbol, ellers temperaturen. */
+export const precipKind = (h: Hour | undefined): 'snow' | 'sleet' | 'rain' => {
   const s = h?.symbol ?? '';
   return /snow/.test(s) ? 'snow' : /sleet/.test(s) ? 'sleet' : /rain/.test(s) ? 'rain' : h && h.temp <= 0 ? 'snow' : 'rain';
 };
@@ -35,7 +36,7 @@ export function precipNote(hours: Hour[], now = Date.now(), L: Lang): string {
   const t = (x: Hour) => new Date(x.time).valueOf();
   if (isWet(cur)) {
     // Slutt: første tørre time som minst to tørre følger etter (ellers er det bare et opphold).
-    const k = kindOf(cur);
+    const k = precipKind(cur);
     for (let i = 1; i < hs.length - 2; i++) {
       if (!isWet(hs[i]!) && !isWet(hs[i + 1]!) && !isWet(hs[i + 2]!)) {
         if (t(hs[i]!) - now > 12 * 3600e3) break;
@@ -47,7 +48,7 @@ export function precipNote(hours: Hour[], now = Date.now(), L: Lang): string {
   // Start: første våte time de neste 12 t (med ≥ 0,2 mm, slik at én dråpe ikke blir "regn").
   const i = hs.findIndex((x, j) => j > 0 && t(x) - now <= 12 * 3600e3 && (x.precip ?? 0) >= 0.2);
   if (i < 0) return '';
-  const k = kindOf(hs[i]);
+  const k = precipKind(hs[i]);
   return t(hs[i]!) - now < 3600e3 ? T.soon(T.kind[k]) : T.starts(cap(T.kind[k]), when(t(hs[i]!), now, L));
 }
 

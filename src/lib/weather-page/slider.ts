@@ -1,6 +1,6 @@
 // Glidebryteren: håndtakets plass, glidning og avspilling, draging og tastatur, valgt tid i adressen (?t=).
 // Hver tegning (paint) oppdaterer nå-panelet, landskapet, dato- og tidsteksten og dagens spor (via `view`).
-import { dayKey, dayName, hhmm, type Hour } from '../weather';
+import { dayKey, dayName, hhmm, label, temp, type Hour } from '../weather';
 import type { PageCtx } from './context';
 import type { Timeline } from './timeline';
 
@@ -54,7 +54,9 @@ export function createSlider({ $, L, UI }: PageCtx, tl: Timeline, view: SliderVi
     view.day(wk);
     const f = fOf(winOf(wk), t.valueOf());
     range.value = String(f);
-    range.setAttribute('aria-valuetext', live ? `${UI.now}, ${hhmm(t)}` : `${dn.wd} ${hhmm(t)}`);
+    // Skjermleseren får dag, tid og været den timen (navnet er fast: «Tidspunkt i varselet»).
+    const when = live ? `${UI.now}, ${hhmm(t)}` : `${dn.rel ?? dn.wd} ${dn.date} ${hhmm(t)}`;
+    range.setAttribute('aria-valuetext', `${when}${tw ? `, ${tw}` : ''}: ${label(h.symbol, L)}, ${temp(h.temp)}, ${Math.round(h.wind)} m/s`);
     range.style.setProperty('--p', String(f));
     range.style.setProperty('--p0', String(wk === dayOf(0) ? fOf(winOf(wk), tq(0)) : 0));
   };

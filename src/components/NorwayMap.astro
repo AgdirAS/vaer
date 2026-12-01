@@ -46,7 +46,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     })}
   </ol>
   {explore && (
-    <a class="probe" data-probe hidden>
+    <a class="probe" href={href(L, '/')} data-probe hidden>
       <span class="probe-dot" aria-hidden="true"></span>
       <span class="probe-chip"><b data-probe-n></b><small data-probe-s></small></span>
     </a>

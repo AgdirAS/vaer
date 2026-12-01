@@ -27,6 +27,7 @@ const list = [...places].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
     </ul>
     <ul class="mk-list" id="mk-res" role="listbox" data-res hidden></ul>
     <p class="mk-none" data-none hidden>{T.none}</p>
+    <p class="vh" role="status" data-count></p>
     <a class="mk-all" href={href(L, '/steder')}>{T.all}</a>
   </form>
 </dialog>
@@ -43,6 +44,7 @@ const list = [...places].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
   const top = dlg.querySelector<HTMLElement>('[data-top]')!;
   const res = dlg.querySelector<HTMLElement>('[data-res]')!;
   const none = dlg.querySelector<HTMLElement>('[data-none]')!;
+  const count = dlg.querySelector<HTMLElement>('[data-count]')!;
   const LOCALITY_TYPES = T.types;
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&${({ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' } as Record<string, string>)[c]};`);
 
@@ -63,6 +65,8 @@ const list = [...places].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
     const on = !!v.trim();
     top.hidden = on; recentBox.hidden = on || !recent().length; res.hidden = !on || !hits.length; none.hidden = !on || hits.length > 0;
     q.setAttribute('aria-expanded', String(on && hits.length > 0));
+    // Skjermleseren får antall treff (eller «Fant ingenting.») når listen endres.
+    count.textContent = on ? (hits.length ? T.hits(hits.length) : T.none) : '';
     sel = -1;
     res.innerHTML = hits.map((h, i) => `<li role="option" id="mk-o${i}"><a href="${href(L, `/${h.slug}`)}"><span>${esc(h.n)}</span><small>${h.t === 'by' ? LOCALITY_TYPES.by + ', ' : h.t === 'grend' ? LOCALITY_TYPES.grend + ', ' : ''}${esc(h.sub)}</small></a></li>`).join('');
   }
@@ -153,6 +157,7 @@ const list = [...places].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
   .mk-head input { flex: 1; height: 44px; padding: 0 14px; border: 1px solid var(--glass-line); border-radius: calc(11px * var(--sq, 1)); background: rgba(255, 255, 255, 0.06); }
   .mk-x { width: 44px; border: 0; border-radius: calc(11px * var(--sq, 1)); background: rgba(255, 255, 255, 0.08); font-size: 24px; cursor: pointer; }
   .mk-near { margin: 0 12px 8px; height: 40px; border: 1px dashed rgba(255, 255, 255, 0.3); border-radius: calc(11px * var(--sq, 1)); background: transparent; cursor: pointer; font-weight: 600; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .mk-list { margin: 0; padding: 0 6px 6px; list-style: none; overflow-y: auto; }
   .mk-list :global(a) { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: calc(10px * var(--sq, 1)); text-decoration: none; }
   .mk-list :global(a:hover), .mk-list :global(a:focus-visible), .mk-list :global(a.mk-sel) { background: rgba(255, 255, 255, 0.08); }

@@ -5,13 +5,13 @@ type Bolt = { pts: [number, number][][]; age: number; life: number; flash: numbe
 export type Lightning = { bolts: Bolt[]; nextStrike: number; flash: number };
 export const makeLightning = (): Lightning => ({ bolts: [], nextStrike: 2, flash: 0 });
 
-// Lynets lysstyrke over tid: 2–3 raske glimt, så dør det ut.
+// Lynets lysstyrke over tid: 2 raske glimt (WCAG 2.3.1: høyst 3 per sekund), så dør det ut.
 function boltAlpha(b: Bolt) {
   const t = b.age;
   if (t < 0) return 0;
-  const pulses = [[0, 0.07, 1], [0.12, 0.06, 0.6], [0.22, 0.12, 0.85]] as const;
+  const pulses = [[0, 0.07, 1], [0.12, 0.06, 0.6]] as const;
   let a = 0;
-  for (const [t0, d, k] of pulses.slice(0, b.flash > 0.7 ? 3 : 2)) if (t >= t0 && t < t0 + d) a = Math.max(a, k);
+  for (const [t0, d, k] of pulses) if (t >= t0 && t < t0 + d) a = Math.max(a, k);
   return Math.max(a, t < b.life ? (1 - t / b.life) * 0.35 : 0);
 }
 

@@ -72,7 +72,7 @@ const sunPage = Astro.props.sunPage ?? isCity;
 </script>
 
 <style>
-  .lk { position: relative; isolation: isolate; height: 100svh; min-height: 560px; overflow: hidden; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); text-shadow: 0 1px 14px rgba(5, 14, 20, 0.5); }
+  .lk { position: relative; isolation: isolate; height: 100svh; min-height: 560px; overflow: hidden; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); text-shadow: 0 0 2px rgba(5, 14, 20, 0.6), 0 1px 14px rgba(5, 14, 20, 0.5); }
   .lk :global(.av) { z-index: -2; }
   .lk-shade { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(6, 16, 22, 0.55) 0%, rgba(6, 16, 22, 0.15) 36%, rgba(6, 16, 22, 0) 60%), linear-gradient(0deg, rgba(5, 14, 20, 0.7) 0%, rgba(5, 14, 20, 0.3) 22%, rgba(5, 14, 20, 0) 42%), linear-gradient(180deg, rgba(5, 14, 20, 0.4) 0%, rgba(5, 14, 20, 0) 18%); }
 

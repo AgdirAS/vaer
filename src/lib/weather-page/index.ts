@@ -94,7 +94,7 @@ function render(ctx: PageCtx, d: CityData, { fish, warn, hp, draw, cast, aurora 
   initDayDialog(ctx, tl, d, slider);
   strip = initDayStrip(ctx, tl, d, fish, slider, reduce);
   initStatMenus(ctx, hp.setEach);
-  $('[data-scrub]').hidden = false;
+  $('[data-scrub]').removeAttribute('data-wait');
   $('[data-fetched]').textContent = UI.updated(hhmm(d.fetched));
   slider.start();
 }

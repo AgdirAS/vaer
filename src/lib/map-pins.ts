@@ -19,7 +19,10 @@ export function paintMap(root: HTMLElement, pins: Pin[], opts: { heat?: boolean;
     li.querySelector('[data-t]')!.textContent = temp(p?.t);
     li.querySelector('[data-ico]')!.innerHTML = p?.s ? icon(p.s, 16) : '';
     const name = li.querySelector('.pin-name')?.textContent ?? '';
-    li.querySelector('a')!.title = p ? `${name}: ${temp(p.t)}${p.s ? ', ' + label(p.s, L) : ''}${p.title ? ' · ' + p.title : ''}` : name;
+    const a = li.querySelector('a')!;
+    a.title = p ? `${name}: ${temp(p.t)}${p.s ? ', ' + label(p.s, L) : ''}${p.title ? ' · ' + p.title : ''}` : name;
+    // Skjermleseren: «Været i Bergen: lett regn, +11°» (ellers leses det skjulte navnet, temperaturen og navnet i ett).
+    if (p) a.setAttribute('aria-label', `${li.querySelector('.vh')?.textContent ?? name + ': '}${p.s ? label(p.s, L) + ', ' : ''}${temp(p.t)}`);
   }
   layoutPins(root);
   if (!observed.has(root)) {

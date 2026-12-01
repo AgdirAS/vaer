@@ -242,7 +242,25 @@ const fishPer = (f: ReturnType<typeof fishDay>) => f.periods.filter((x) => x.kin
   .kv :global(.kv-r svg) { flex: none; width: 30px; height: 30px; }
   .kv :global(.kv-r b) { font-family: var(--f-head); font-size: clamp(17px, 1.6vw, 21px); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .kv :global(.kv-d) { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
-  @media (max-width: 560px) { .kt-date { margin-top: 52px; } } /* plass til merknaden under overskriften */
+  /* Telefon: kompakt, så kartet kommer tidlig. Søkemerknaden under overskriften vises ikke her (knappen med pil viser
+     at den kan trykkes), og den tar ikke lenger plass; mindre setning og ikon, fisketeksten på to linjer, tettere avstander. */
+  @media (max-width: 560px) {
+    .kt-top { margin-top: 0; }
+    .kt-now { margin-top: 10px; }
+    .kt-h { font-size: 30px; }
+    .kt-h :global(.mk-hint) { display: none; }
+    .kt-date { margin-top: 4px; font-size: 14px; }
+    .kt-wx { margin-top: 12px; }
+    .kv :global(.kv-lead) { gap: 12px; }
+    .kv :global(.kv-ico) { width: 36px; }
+    .kv :global(.kv-h) { padding-left: 12px; font-size: 17px; }
+    .kv :global(.kv-more) { margin-top: 6px; font-size: 12px; }
+    .kt-fish { margin-top: 10px; font-size: 13.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+    .kt-klim { margin-top: 10px; padding: 7px 12px; font-size: 13px; }
+    .kt-map { margin-top: 8px; }
+  }
+  /* Smal telefon: bare solpillen i toppen (månen fikk ikke plass og havnet under fiskeknappen). */
+  @media (max-width: 430px) { .kt-brand :global(.gv-dd + .gv-dd) { display: none; } }
   @media (max-width: 760px) {
     .kv :global(.kv-lead) { align-items: flex-start; }
     .kv :global(.kv-h) { padding-left: 14px; }

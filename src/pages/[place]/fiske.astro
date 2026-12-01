@@ -1,0 +1,15 @@
+---
+// /<sted>/fiske: for de store byene bygges den statisk hver time; bygdenes /<sted>/fiske rendres ved behov av src/pages/[...locality].astro.
+import FishingPage from '../../components/FishingPage.astro';
+import { fishingPlaces, type FishingPlace } from '../../lib/fishing-places';
+import { cityData } from '../../lib/data-fs';
+import { hourly } from '../../lib/weather';
+
+export function getStaticPaths() {
+  return fishingPlaces().filter((c) => c.city).map((cv) => ({ params: { place: cv.slug }, props: { cv } }));
+}
+interface Props { cv: FishingPlace }
+const { cv } = Astro.props;
+const d = cityData(cv.slug);
+---
+<FishingPage cv={cv} hours={d ? hourly(d.hours) : null} />

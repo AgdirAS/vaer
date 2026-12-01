@@ -1,0 +1,84 @@
+---
+// Fredning i dag, artstabell (minstemål, fredning, hvor), generelle regler på sjøen (Fiskeridirektoratet), ferskvann
+// (lokale regler, fiskekort, fiskeravgift) og kilder. Felles for /fiske og /<sted>/fiske.
+import { activeBans, activeGeneral, sources, CHECKED, ferskvann, closedSeasonText, species, generalRules } from '../data/fishing-rules';
+import { langOf } from '../i18n';
+import { formatDate, todayOslo, t as tf } from '../i18n/fishing';
+
+// `part`: 'closedSeasons' — bare dagens fredning (øverst på siden), 'rest' — arter og regler.
+interface Props { part?: 'closedSeasons' | 'rest' }
+const { part } = Astro.props;
+const showL = part !== 'rest', showR = part !== 'closedSeasons';
+const L = langOf(Astro.url), T = tf(L), R = T.reg;
+
+const today = todayOslo();
+const bans = activeBans(today, L);
+const gen = activeGeneral(today, L);
+const SP = species(L);
+const never = SP.filter((s) => s.never);
+const lt = (l: Parameters<typeof closedSeasonText>[0]) => closedSeasonText(l, L);
+const chk = `${formatDate(L, CHECKED)} ${CHECKED.slice(0, 4)}`;
+---
+{showL && <>
+<section class="zv-lieg">
+<h2 id="fredning">{R.hBans(formatDate(L, today))}</h2>
+{bans.length || gen.length
+  ? <ul class="zv-bans">
+      {bans.map(({ fish, l }) => <li>{R.banned(fish.name, lt(l))}</li>)}
+      {gen.map((g) => <li>{g.text}</li>)}
+    </ul>
+  : <p>{R.noBans}</p>}
+<p class="muted">{R.never(never.map((s) => s.name.toLowerCase()).join(', '))}</p>
+</section>
+</>}
+
+{showR && <>
+<h2 id="arter">{R.hSpecies}</h2>
+<div class="zv-wrap">
+<table class="zv-t">
+  <thead><tr><th>{R.th.sp}</th><th>{R.th.min}</th><th>{R.th.ban}</th><th>{R.th.where}</th></tr></thead>
+  <tbody>
+    {SP.map((s) => (
+      <tr id={s.slug}>
+        <td><b>{s.name}</b>{s.never && <span class="zv-tag">{R.total}</span>}<small>{s.note}</small></td>
+        <td>{s.never ? '–' : s.min ? `${s.min} ${s.slug === 'hummer' ? 'mm' : 'cm'}` : s.local ? R.local : R.none}{s.minNote && <small>{s.minNote}</small>}</td>
+        <td>{s.never ? R.allYear : s.closedSeasons?.length ? s.closedSeasons.map((l) => <span class="zv-l">{lt(l)}</span>) : s.local ? R.local : R.none}</td>
+        <td>{R.water[s.water]}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+</div>
+<p class="muted">{R.measure}</p>
+
+<h2 id="regler">{R.hRules}</h2>
+<ul class="zv-rules">
+  {generalRules(L).map((v) => <li>{v.from && v.to && <b>{lt({ from: v.from, to: v.to })}: </b>}{v.text}</li>)}
+</ul>
+
+<h2 id="ferskvann">{R.hFresh}</h2>
+<ul class="zv-rules">
+  {ferskvann(L).map((f) => <li>{f.text}{f.link && <> <a href={f.link[1]} rel="noopener">{f.link[0]}</a></>}</li>)}
+</ul>
+
+<h2 id="kilder">{R.hSources}</h2>
+<ul class="zv-src">
+  {sources(L).map((a) => <li><a href={a.url} rel="noopener">{a.name}</a></li>)}
+</ul>
+<p class="muted">{R.sourcesNote(chk)}</p>
+</>}
+
+<style>
+  .zv-lieg { margin: 18px 0 8px; padding: 14px 18px 6px; border: 1px solid rgba(245, 183, 168, 0.35); border-radius: calc(16px * var(--sq, 1)); background: rgba(245, 183, 168, 0.06); }
+  .zv-lieg h2 { margin: 0 0 6px !important; font-size: 20px !important; }
+  .zv-lieg .muted { margin-top: 6px; }
+  .zv-bans { padding-left: 1.2em; margin: 0; }
+  .zv-bans li { margin: 4px 0; }
+  .zv-wrap { overflow-x: auto; }
+  .zv-t td { vertical-align: top; }
+  .zv-t small { display: block; color: var(--faint); font-size: 13px; max-width: 30em; }
+  .zv-t td:first-child { min-width: 14em; }
+  .zv-l { display: block; }
+  .zv-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid rgba(245, 183, 168, 0.5); border-radius: 6px; font-size: 11.5px; color: #F5B7A8; vertical-align: 2px; }
+  .zv-rules li, .zv-src li { margin: 6px 0; max-width: 46em; }
+</style>

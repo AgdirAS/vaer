@@ -1,0 +1,5 @@
+---
+import Page, { getStaticPaths as g } from '../[place].astro';
+export const getStaticPaths = g;
+---
+<Page {...Astro.props} />

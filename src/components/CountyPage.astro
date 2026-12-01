@@ -1,0 +1,46 @@
+---
+// Fylkesside: alle byer, kommuner og steder med lenker (kart for søkemotorer og mennesker).
+import { placeSlugs, fylkeLoc, countyOf, municipalities, localities, type County } from '../lib/localities';
+import { href, langOf } from '../i18n';
+import { t as tt } from '../i18n/places';
+
+interface Props { county: County }
+const { county } = Astro.props;
+const L = langOf(Astro.url);
+const T = tt(L);
+const inCounty = localities.filter((v) => countyOf(v)?.k === county.k);
+const towns = inCounty.filter((v) => v.t === 'by');
+const slug = (s: string) => s.toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+const munis = municipalities.filter((p) => p.county === county.k).sort((a, b) => a.n.localeCompare(b.n, 'nb'))
+  .map((p) => ({ p, id: slug(p.n), vs: inCounty.filter((v) => v.muni === p.k) }));
+const vill = inCounty.length - towns.length;
+---
+<h1>{T.vaeret(fylkeLoc(county))}</h1>
+<p class="lead">{T.fLead(county.n, towns.length, munis.length, vill)}</p>
+
+{towns.length > 0 && (
+  <>
+    <h2>{T.towns}</h2>
+    <ul class="places">{towns.map((v) => <li><a href={href(L, `/${v.slug}`)} class:list={{ 'nv-city': placeSlugs.has(v.slug) }}>{v.n}</a></li>)}</ul>
+  </>
+)}
+
+<h2>{T.kommuner}</h2>
+<ul class="places nv-toc">{munis.map((x) => <li><a href={`#${x.id}`}>{x.p.n}</a></li>)}</ul>
+
+{munis.map((x) => (
+  <section id={x.id}>
+    <h3>{T.kommune(x.p.n)} <small>{x.vs.length}</small></h3>
+    <ul class="places">{x.vs.map((v) => <li><a href={href(L, `/${v.slug}`)} class:list={{ 'nv-m': v.t === 'grend', 'nv-city': placeSlugs.has(v.slug) }}>{v.n}</a></li>)}</ul>
+  </section>
+))}
+<p><a href={href(L, '/steder')}>{T.allFylker.charAt(0).toUpperCase() + T.allFylker.slice(1)}</a></p>
+
+<style>
+  h3 { font-family: var(--f-head); font-size: 19px; margin: 26px 0 8px; }
+  h3 small { color: var(--faint); font-size: 14px; font-weight: 500; }
+  .nv-m { color: var(--muted); }
+  .nv-city { font-weight: 600; }
+  .nv-toc { font-size: 15px; }
+  section { scroll-margin-top: 16px; }
+</style>

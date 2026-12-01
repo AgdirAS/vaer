@@ -1,0 +1,55 @@
+---
+// /klima-rad for én indikator (r allerede på språket: metrics(L)): spørsmål, ytterbyer og stripe med alle byer som punkter fra minste
+// til største verdi. Oslo markert som referansepunkt. Det hele er én lenke til indikatorsiden.
+import { fmtR, ranking, type Metric } from '../lib/climate';
+import { href, langOf, tx } from '../i18n';
+
+interface Props { r: Metric }
+const { r } = Astro.props;
+const L = langOf(Astro.url);
+const k = r;
+const items = ranking(r);
+const hi = items[0]!, lo = items.at(-1)!;
+const span = hi.v - lo.v || 1;
+const pct = (v: number) => ((v - lo.v) / span) * 100;
+const cold = (v: number) => r.color === 'cold' || (r.color === 'sign' && v < 0);
+const ref = items.find((i) => i.slug === 'oslo');
+// Hvis Oslo er ytterpunktet, står navnet allerede i kanten; ikke gjenta under punktet.
+const refAtEnd = !ref || ref === hi || ref === lo;
+---
+<a class="kj" href={href(L, `/klima/${k.slug}`)}>
+  <span class="kj-q">{k.question}</span>
+  <span class="kj-end kj-lo"><b>{fmtR(r, lo.v)}</b> {lo.name}</span>
+  <span class="kj-bar" role="img" aria-label={`${k.n}: ${tx(L, 'fra', 'frå')} ${fmtR(r, lo.v)} ${k.u} (${lo.name}) til ${fmtR(r, hi.v)} ${k.u} (${hi.name})${ref ? `, Oslo ${fmtR(r, ref.v)} ${k.u}` : ''}`}>
+    {items.map((i) => <i class:list={{ c: cold(i.v), me: i.slug === 'oslo' }} style={`left:${pct(i.v).toFixed(1)}%`} title={`${i.name}: ${fmtR(r, i.v)} ${k.u}`} />)}
+    {ref && !refAtEnd && <span class="kj-ref" style={`left:${pct(ref.v).toFixed(1)}%`}>Oslo</span>}
+  </span>
+  <span class="kj-end kj-hi">{hi.name} <b>{fmtR(r, hi.v)}</b> {k.u}</span>
+</a>
+
+<style>
+  .kj { display: grid; grid-template-columns: minmax(180px, 15em) 9.5em minmax(0, 1fr) 11em; align-items: center; gap: 0 18px; padding: 18px 4px 26px; border-top: 1px solid var(--glass-line); color: var(--muted); text-decoration: none; }
+  .kj-q { font-family: var(--f-head); font-size: 19px; font-weight: 600; line-height: 1.2; color: var(--ink); }
+  .kj-end { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kj-end b { font-family: var(--f-head); font-size: 18px; font-weight: 600; color: var(--ink); }
+  .kj-lo { text-align: right; }
+  /* Stripe: tynn linje, punkter over; like verdier overlapper og blir lysere. */
+  .kj-bar { position: relative; height: 14px; margin: 0 7px; }
+  .kj-bar::before { content: ''; position: absolute; inset: 6px 0 auto; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.14); }
+  .kj-bar i { position: absolute; top: 1px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; corner-shape: round; background: #D9784A; opacity: 0.6; }
+  .kj-bar i.c { background: #4A98D6; }
+  .kj-bar i.me { opacity: 1; box-shadow: 0 0 0 2px var(--night), 0 0 0 3.5px #fff; z-index: 1; }
+  .kj-ref { position: absolute; top: 18px; transform: translateX(-50%); font-size: 12px; color: var(--faint); white-space: nowrap; }
+  @media (hover: hover) {
+    .kj:hover { background: rgba(255, 255, 255, 0.03); }
+    .kj:hover .kj-q { text-decoration: underline; text-underline-offset: 3px; }
+  }
+  .kj:focus-visible { outline: 2px solid #FFE7A8; outline-offset: 2px; border-radius: 6px; }
+  @media (max-width: 760px) {
+    .kj { grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 16px 0 24px; }
+    .kj-q { grid-column: 1 / -1; }
+    .kj-bar { grid-column: 1 / -1; grid-row: 2; }
+    .kj-lo { grid-row: 3; text-align: left; margin-top: 10px; }
+    .kj-hi { grid-row: 3; text-align: right; margin-top: 10px; }
+  }
+</style>

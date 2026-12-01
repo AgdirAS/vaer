@@ -1,0 +1,57 @@
+---
+// /klima/<indikator> (`metric`): sammenligning av én klimaindikator mellom byene (graf, tabell), data fra src/data/climate.json.
+// Adresser og tekster i src/i18n/klima.ts. nn: src/pages/nn/klima/[metric].astro.
+import PageLayout from '../../layouts/PageLayout.astro';
+import ClimateChart from '../../components/ClimateChart.astro';
+import { CLIMATE_YEARS, METRICS, datasetLd, fmtR, metrics, ranking } from '../../lib/climate';
+import { pageLd, websiteLd } from '../../lib/seo';
+import { href, langOf, tx } from '../../i18n';
+
+export const getStaticPaths = () => METRICS.map((r) => ({ params: { metric: r.slug }, props: { key: r.k } }));
+const { key } = Astro.props as { key: (typeof METRICS)[number]['k'] };
+const L = langOf(Astro.url);
+const h = (p: string) => href(L, p);
+const r = metrics(L).find((x) => x.k === key)!;
+const k = r;
+const KILDE = 'Open-Meteo (ERA5-reanalyse, CC BY 4.0)';
+
+const items = ranking(r);
+const top = items[0]!, bottom = items.at(-1)!;
+const oslo = items.find((i) => i.slug === 'oslo');
+const v = (x: number) => `${fmtR(r, x)} ${k.u}`;
+const path = `/klima/${k.slug}`;
+const title = `${k.h1} · ${CLIMATE_YEARS}`;
+const description = `${k.n}: ${top.name} ${v(top.v)}, ${bottom.name} ${v(bottom.v)}${oslo ? `, Oslo ${v(oslo.v)}` : ''}. ${tx(L, `Alle ${items.length} byer i graf og tabell`, `Alle ${items.length} byane i graf og tabell`)}, ${CLIMATE_YEARS}.`;
+const crumbs: [string, string][] = [['Klima', '/klima'], [k.n, path]];
+const jsonld = [websiteLd(), ...pageLd(h(path), k.h1, description, crumbs), datasetLd(path, tx(L, `${k.n} i ${items.length} norske byer, ${CLIMATE_YEARS}`, `${k.n} i ${items.length} norske byar, ${CLIMATE_YEARS}`), description, [k.n], L)];
+---
+<PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs}>
+  <h1>{k.h1}</h1>
+  <p class="lead">
+    {k.description}
+    {' '}{tx(L, `De siste ti årene (${CLIMATE_YEARS}) var den høyeste verdien`, `Dei siste ti åra (${CLIMATE_YEARS}) var den høgaste verdien`)} <a href={h(`/${top.slug}`)}>{top.loc}</a> (<b>{v(top.v)}</b>), {tx(L, 'den laveste', 'den lågaste')} <a href={h(`/${bottom.slug}`)}>{bottom.loc}</a> (<b>{v(bottom.v)}</b>){oslo && <>; i Oslo <b>{v(oslo.v)}</b></>}.
+  </p>
+
+  <ClimateChart items={items} u={r.u} unit={k.u} color={r.color} label={`${k.n}, ${CLIMATE_YEARS}`} mark="oslo" />
+
+  <h2>{tx(L, 'Alle byene', 'Alle byane')}</h2>
+  <table>
+    <thead><tr><th>#</th><th>By</th><th>{k.n}</th></tr></thead>
+    <tbody>{items.map((i, n) => <tr><td>{n + 1}.</td><td><a href={h(`/${i.slug}`)}>{i.name}</a></td><td>{v(i.v)}</td></tr>)}</tbody>
+  </table>
+
+  <h2>{tx(L, 'Andre klimatall', 'Andre klimatal')}</h2>
+  <ul class="kr-list">
+    {metrics(L).filter((x) => x.k !== r.k).map((o) => <li><a href={h(`/klima/${o.slug}`)}>{o.h1}</a></li>)}
+    <li><a href={h('/klima')}>{tx(L, 'Alle klimatall i én tabell', 'Alle klimatal i ein tabell')}</a></li>
+  </ul>
+  <p class="kr-src">{tx(L,
+    `Data: ${KILDE}, gjennomsnitt ${CLIMATE_YEARS}. Reanalysen er et rutenett på omtrent 10 km, ikke målinger fra værstasjoner, så den runder av ekstremverdier.`,
+    `Data: ${KILDE}, gjennomsnitt ${CLIMATE_YEARS}. Reanalysen er eit rutenett på om lag 10 km, ikkje målingar frå vêrstasjonar, så han rundar av ekstremverdiar.`)}</p>
+</PageLayout>
+
+<style>
+  .kr-list { columns: 2 260px; padding-left: 1.1em; margin: 0; }
+  .kr-list li { padding: 3px 0; }
+  .kr-src { margin-top: 28px; font-size: 13px; color: var(--faint); }
+</style>

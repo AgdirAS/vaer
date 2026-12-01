@@ -1,0 +1,105 @@
+---
+// /sol: soloppgang og solnedgang i alle byene i dag, solverv/jevndøgn, midnattssol og mørketid i nord.
+// Bygges på nytt hver time. nn: src/pages/nn/sol.astro.
+import PageLayout from '../layouts/PageLayout.astro';
+import { placesWith } from '../data/places';
+import { dayKey, hhmm } from '../lib/weather';
+import { seasons } from '../lib/sky/phases';
+import { sunDay } from '../lib/sun';
+import { pageLd, websiteLd } from '../lib/seo';
+import { href, INTL, langOf, tx } from '../i18n';
+import { cap, dateIn, dur, period, polarPeriods, SEASON, weekday } from '../i18n/sun';
+
+const places = placesWith('sol');
+
+const L = langOf(Astro.url);
+const h = (p: string) => href(L, p);
+const now = new Date();
+const today = dayKey(now);
+const year = Number(today.slice(0, 4));
+const rows = [...places].sort((a, b) => a.name.localeCompare(b.name, INTL[L])).map((p) => ({ p, d: sunDay(today, p.lat, p.lon) }));
+const byRise = [...rows].filter((r) => r.d.rise).sort((a, b) => a.d.rise!.valueOf() - b.d.rise!.valueOf());
+const bySet = [...rows].filter((r) => r.d.set).sort((a, b) => a.d.set!.valueOf() - b.d.set!.valueOf());
+const byLen = [...rows].filter((r) => r.d.day > 0 && r.d.day < 1440).sort((a, b) => a.d.day - b.d.day);
+const dark = rows.filter((r) => r.d.day <= 0), midnight = rows.filter((r) => r.d.day >= 1440);
+const oslo = rows.find((r) => r.p.slug === 'oslo')!;
+const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+const osloTomorrow = sunDay(tomorrow, oslo.p.lat, oslo.p.lon);
+const t = (d: Date | null) => (d ? hhmm(d) : '–');
+const range = (d: { rise: Date | null; set: Date | null; day: number }) => (d.rise && d.set ? `${hhmm(d.rise)}–${hhmm(d.set)}` : dur(L, d.day));
+const evs = [...seasons(year), ...seasons(year + 1)];
+const ks = places.find((p) => p.slug === 'kristiansand')!, tromso = places.find((p) => p.slug === 'tromso')!;
+const summer = dayKey(evs.find((e) => e.kind === 'summer')!.date), winter = dayKey(evs.find((e) => e.kind === 'winter')!.date);
+const len = (k: string, p: { lat: number; lon: number }) => dur(L, sunDay(k, p.lat, p.lon).day);
+const list = (xs: { p: { loc: string } }[]) => new Intl.ListFormat(INTL[L], { type: 'conjunction' }).format(xs.map((x) => x.p.loc));
+// Nordlige byer med midnattssol (og mørketid): fra sør mot nord.
+const polar = [...places].filter((p) => p.lat >= 65.5).sort((a, b) => a.lat - b.lat).map((p) => ({ p, ...polarPeriods(p.lat, p.lon, now) }));
+const S = SEASON(L);
+
+const title = tx(L, `Soloppgang og solnedgang i dag og i morgen · Oslo og ${places.length} byer`, `Soloppgang og solnedgang i dag og i morgon · Oslo og ${places.length} byar`);
+const description = tx(L,
+  `Soloppgang og solnedgang i dag i ${places.length} norske byer. I Oslo står sola opp ${t(oslo.d.rise)} og går ned ${t(oslo.d.set)}, dagen er ${dur(L, oslo.d.day)}. I morgen ${range(osloTomorrow)}. Solverv, jevndøgn, midnattssol og mørketid ${year}.`,
+  `Soloppgang og solnedgang i dag i ${places.length} norske byar. I Oslo står sola opp ${t(oslo.d.rise)} og går ned ${t(oslo.d.set)}, dagen er ${dur(L, oslo.d.day)}. I morgon ${range(osloTomorrow)}. Solkverv, jamndøgn, midnattssol og mørketid ${year}.`);
+const h1 = tx(L, 'Soloppgang og solnedgang i Norge', 'Soloppgang og solnedgang i Noreg');
+const crumbs: [string, string][] = [['Sol', '/sol']];
+const jsonld = [websiteLd(), ...pageLd(h('/sol'), h1, description, crumbs)];
+---
+<PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs}>
+  <div class="sun-fresh" data-sun-built={today}>
+  <h1>{h1}</h1>
+  <div class="cards" data-lat={oslo.p.lat} data-lon={oslo.p.lon}>
+    <div class="card"><small>{'Soloppgang i Oslo i dag'}</small><b data-sun="rise">{t(oslo.d.rise)}</b></div>
+    <div class="card"><small>{'Solnedgang i Oslo i dag'}</small><b data-sun="set">{t(oslo.d.set)}</b></div>
+    <div class="card"><small>{tx(L, 'Dagslengde', 'Dagslengd')}</small><b data-sun="day">{dur(L, oslo.d.day)}</b></div>
+    <div class="card"><small>{tx(L, 'I morgen', 'I morgon')}, <span data-sun="date" data-d="1">{dateIn(tomorrow)}</span></small><b data-sun="range" data-d="1">{range(osloTomorrow)}</b></div>
+  </div>
+  <p class="lead" data-lat={oslo.p.lat} data-lon={oslo.p.lon}>
+    I dag, <span data-sun="wd">{weekday(L, today)}</span> <span data-sun="date">{dateIn(today)}</span>, står sola opp i Oslo kl. <b data-sun="rise">{t(oslo.d.rise)}</b> og går ned kl. <b data-sun="set">{t(oslo.d.set)}</b>, og dagen er <b data-sun="day">{dur(L, oslo.d.day)}</b> lang.
+    {' '}{tx(L, 'I morgen', 'I morgon')} står sola opp kl. <b data-sun="rise" data-d="1">{t(osloTomorrow.rise)}</b> og går ned kl. <b data-sun="set" data-d="1">{t(osloTomorrow.set)}</b>.
+    {' '}{byRise[0] && bySet.at(-1) && <>{tx(L, 'Tidligst', 'Tidlegast')} står sola opp {byRise[0].p.loc} ({hhmm(byRise[0].d.rise!)}), {tx(L, 'senest', 'seinast')} går {tx(L, 'den', 'ho')} ned {bySet.at(-1)!.p.loc} ({hhmm(bySet.at(-1)!.d.set!)}).</>}
+    {' '}{byLen.length > 1 && <>Lengst er dagen i dag {byLen.at(-1)!.p.loc}, {tx(L, 'kortest', 'kortast')} {byLen[0]!.p.loc}.</>}
+    {dark.length > 0 && <>{' '}{tx(L, `Nord for polarsirkelen er det mørketid: sola står ikke opp i dag ${list(dark)}.`, `Nord for polarsirkelen er det mørketid: sola står ikkje opp i dag ${list(dark)}.`)}</>}
+    {midnight.length > 0 && <>{' '}{tx(L, `Det er midnattssol ${list(midnight)}: sola går ikke ned i dag.`, `Det er midnattssol ${list(midnight)}: sola går ikkje ned i dag.`)}</>}
+  </p>
+
+  <h2>{tx(L, 'I dag og i morgen by for by', 'I dag og i morgon by for by')}</h2>
+  <table>
+    <thead><tr><th>{tx(L, 'Sted', 'Stad')}</th><th>Soloppgang</th><th>Solnedgang</th><th>{tx(L, 'Dagslengde', 'Dagslengd')}</th><th>{tx(L, 'I morgen', 'I morgon')}</th></tr></thead>
+    <tbody>
+      {rows.map(({ p, d }) => { const r = sunDay(tomorrow, p.lat, p.lon); return <tr data-lat={p.lat} data-lon={p.lon}><td><a href={h(`/${p.slug}/sol`)}>{p.name}</a></td><td data-sun="rise">{t(d.rise)}</td><td data-sun="set">{t(d.set)}</td><td data-sun="day">{dur(L, d.day)}</td><td data-sun="range" data-d="1">{range(r)}</td></tr>; })}
+    </tbody>
+  </table>
+  </div>
+
+  <h2>{tx(L, 'Solverv og jevndøgn', 'Solkverv og jamndøgn')} {year} og {year + 1}</h2>
+  <table>
+    <thead><tr><th>{tx(L, 'Hendelse', 'Hending')}</th><th>{'Dato og tid'}</th><th>{'Dagen i Oslo'}</th></tr></thead>
+    <tbody>
+      {evs.map((e) => { const k = dayKey(e.date); return <tr class={e.date < now ? 'muted' : undefined}><td>{cap(S[e.kind])}</td><td>{weekday(L, k)} {dateIn(k)} {k.slice(0, 4)}, ca. kl. {hhmm(e.date)}</td><td>{len(k, oslo.p)}</td></tr>; })}
+    </tbody>
+  </table>
+
+  <h2>{tx(L, 'Lengste og korteste dag', 'Lengste og kortaste dag')}</h2>
+  <p>
+    {tx(L,
+      `Ved sommersolverv (${dateIn(summer)}) er dagen i Oslo ${len(summer, oslo.p)} lang, ved vintersolverv (${dateIn(winter)}) bare ${len(winter, oslo.p)}. Jo lenger nord, desto større forskjell: i Kristiansand ${len(summer, ks)} om sommeren og ${len(winter, ks)} om vinteren, i Tromsø ${len(summer, tromso)} ved sommersolverv og ${len(winter, tromso)} ved vintersolverv.`,
+      `Ved sommarsolkverv (${dateIn(summer)}) er dagen i Oslo ${len(summer, oslo.p)} lang, ved vintersolkverv (${dateIn(winter)}) berre ${len(winter, oslo.p)}. Di lenger nord, di større skilnad: i Kristiansand ${len(summer, ks)} om sommaren og ${len(winter, ks)} om vinteren, i Tromsø ${len(summer, tromso)} ved sommarsolkverv og ${len(winter, tromso)} ved vintersolkverv.`)}
+    {' '}{tx(L,
+      'Sør i landet blir ikke himmelen helt mørk i de lyse sommernettene, og nord for polarsirkelen går sola ikke ned i det hele tatt.',
+      'Sør i landet blir ikkje himmelen heilt mørk i dei ljose sommarnettene, og nord for polarsirkelen går ikkje sola ned i det heile.')}
+  </p>
+
+  <h2 id="midnattssol">{'Midnattssol og mørketid'}</h2>
+  <p>{tx(L,
+    'Nord for polarsirkelen (66,6° N) går ikke sola ned midt på sommeren, og midt på vinteren står den ikke opp. Periodene er beregnet for solens øvre kant med lysbrytning over en flat horisont; i daler og bak fjell er sola borte lenger.',
+    'Nord for polarsirkelen (66,6° N) går ikkje sola ned midt på sommaren, og midt på vinteren står ho ikkje opp. Periodane er rekna ut for øvre kant av sola med lysbryting over ein flat horisont; i dalar og bak fjell er sola borte lenger.')}</p>
+  <table>
+    <thead><tr><th>{tx(L, 'Sted', 'Stad')}</th><th>Midnattssol</th><th>{tx(L, 'Dager', 'Dagar')}</th><th>Mørketid</th><th>{tx(L, 'Dager', 'Dagar')}</th></tr></thead>
+    <tbody>
+      {polar.map(({ p, sun, dark: d }) => <tr><td><a href={h(`/${p.slug}/sol`)}>{p.name}</a></td><td>{sun ? period(sun) : '–'}</td><td>{sun ? sun.n : '–'}</td><td>{d ? period(d) : '–'}</td><td>{d ? d.n : '–'}</td></tr>)}
+    </tbody>
+  </table>
+  <p><a href={h('/maane')}>{tx(L, 'Månefaser og fullmåne', 'Månefasar og fullmåne')}</a></p>
+</PageLayout>
+<script>import { refreshSunValues } from '../lib/sun-refresh'; refreshSunValues();</script>
+<style>.sun-fresh { display: contents; }</style>

@@ -1,0 +1,123 @@
+---
+// Kort for de nærmeste dagene på fiskesidene (FishDayCard.astro): de første `open` synlige, resten sammenfoldet.
+// Felles: umiddelbar forklaring av periodene, "nå"-markør, tegnforklaring.
+import FishDayCard from './FishDayCard.astro';
+import type { FishDay } from '../lib/fishing';
+import { langOf } from '../i18n';
+import { relativeDayName, todayOslo, t as tf } from '../i18n/fishing';
+
+interface Props { days: FishDay[]; lat: number; lon: number; open?: number }
+const { days, lat, lon, open = 3 } = Astro.props;
+const L = langOf(Astro.url), T = tf(L), today = todayOslo();
+const label = (k: string) => relativeDayName(L, k, today);
+const first = days.slice(0, open), rest = days.slice(open);
+---
+<div class="zj" data-zj>
+  <div class="zj-tip" data-zj-tip role="tooltip" hidden></div>
+  <p class="zj-leg"><span class="zj-k zj-major" /> {T.legMajor} <span class="zj-k zj-minor" /> {T.legMinor} <span class="zj-k zj-sunk" /> {T.legSun} <span class="zj-k zj-nowk" /> {T.legNow}</p>
+  <div class="zj-cards">{first.map((f) => <FishDayCard label={label(f.key)} f={f} lat={lat} lon={lon} />)}</div>
+  {rest.length > 0 && (
+    <details class="zj-more">
+      <summary>{T.more(rest.length)}</summary>
+      <div class="zj-cards">{rest.map((f) => <FishDayCard label={label(f.key)} f={f} lat={lat} lon={lon} />)}</div>
+    </details>
+  )}
+</div>
+
+<script>
+  // "Nå"-markør i dagens felt (siden er bygget inntil en time tidligere).
+  const tick = () => {
+    const now = new Date();
+    const key = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' });
+    const [h, m] = now.toLocaleTimeString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' }).split(':').map(Number) as [number, number];
+    for (const row of document.querySelectorAll<HTMLElement>('[data-zj-day]')) {
+      const mk = row.querySelector<HTMLElement>('[data-zj-now]')!;
+      const lb = row.querySelector<HTMLElement>('[data-zj-nowl]');
+      const left = `${((h * 60 + m) / 1440) * 100}%`;
+      mk.hidden = row.dataset.zjDay !== key; mk.style.left = left;
+      if (lb) { lb.hidden = mk.hidden; lb.style.left = left; }
+    }
+  };
+  tick();
+  setInterval(tick, 60e3);
+
+  // Lenke fra kalenderen (#d-2026-11-29) til sammenfoldet dag: åpner "N dager til".
+  const openHash = () => {
+    const el = location.hash.startsWith('#d-') ? document.getElementById(location.hash.slice(1)) : null;
+    const det = el?.closest('details');
+    if (el && det && !det.open) { det.open = true; el.scrollIntoView(); }
+  };
+  openHash();
+  addEventListener('hashchange', openHash);
+
+  // Umiddelbar forklaring (title vises med forsinkelse): mus, trykk eller fokus på periode eller sollinje.
+  for (const zj of document.querySelectorAll<HTMLElement>('[data-zj]')) {
+    const tip = zj.querySelector<HTMLElement>('[data-zj-tip]')!;
+    const show = (el: HTMLElement) => {
+      tip.textContent = el.dataset.tip!;
+      tip.hidden = false;
+      const z = zj.getBoundingClientRect(), r = el.getBoundingClientRect();
+      const x = Math.max(tip.offsetWidth / 2, Math.min(z.width - tip.offsetWidth / 2, r.left + r.width / 2 - z.left));
+      tip.style.left = `${x}px`;
+      tip.style.top = `${r.top - z.top - 6}px`;
+    };
+    const hide = () => { tip.hidden = true; };
+    zj.addEventListener('pointerover', (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('[data-tip]'); if (el) show(el); else hide(); });
+    zj.addEventListener('pointerleave', hide);
+    zj.addEventListener('focusin', (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('[data-tip]'); if (el) show(el); });
+    zj.addEventListener('focusout', hide);
+  }
+</script>
+
+<style is:global>
+  .zj { position: relative; margin: 14px 0 6px; }
+  .zj-tip { z-index: 50; }
+  .zj-tip { position: absolute; z-index: 5; transform: translate(-50%, -100%); padding: 5px 9px; border-radius: 7px; background: #F4F1E6; color: #13242B; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); font-variant-numeric: tabular-nums; }
+  .zj-tip[hidden] { display: none; }
+  .zj-p, .zj-sun { cursor: default; }
+  .zj-p:focus-visible { outline: 2px solid #FFE7A8; outline-offset: 1px; }
+  /* Større treffflate for sollinjen. */
+  .zj-sun::before { content: ''; position: absolute; inset: 0 -6px; }
+  .zj-cards { display: grid; gap: 12px; }
+  .zj-row { scroll-margin-top: 20px; padding: 14px 16px 12px; border: 1px solid var(--glass-line); border-radius: calc(16px * var(--sq, 1)); background: var(--glass); }
+  .zj-why { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 10px 0 0; }
+  .zj-why span { padding: 2px 9px; border-radius: 999px; font-size: 13px; background: rgba(255, 255, 255, 0.06); }
+  .zj-why .good { color: #9FE3CF; }
+  .zj-why .bad { color: #F5B7A8; }
+  .zj-why .na { color: var(--faint); }
+  .zj-more { margin-top: 12px; border: 0 !important; }
+  .zj-more > summary { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px !important; border: 1px solid var(--glass-line); border-radius: 999px; font-family: var(--f-text) !important; font-size: 14px !important; font-weight: 600; cursor: pointer; list-style: none; }
+  .zj-more > summary::-webkit-details-marker { display: none; }
+  .zj-more > summary::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg) translateY(-2px); }
+  .zj-more[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
+  .zj-more[open] > summary { margin-bottom: 12px; }
+  .zj-k.zj-nowk { width: 2px; background: #FFFFFF; }
+  .zj-h { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .zj-h b { font-family: var(--f-head); font-size: 17px; }
+  .zj-f { display: inline-flex; gap: 2px; }
+  .zj-f .fz { color: rgba(255, 255, 255, 0.16); }
+  .zj-f .fz.on { color: #9FE3CF; }
+  .zj-w { font-size: 13px; }
+  .zj-track { position: relative; height: 26px; border-radius: 8px; background: rgba(120, 170, 200, 0.16); overflow: hidden; }
+  .zj-night { position: absolute; top: 0; bottom: 0; background: rgba(0, 0, 0, 0.35); }
+  .zj-p { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; }
+  .zj-major, .zj-k.zj-major { background: rgba(80, 210, 170, 0.85); }
+  .zj-minor, .zj-k.zj-minor { background: rgba(159, 227, 207, 0.42); }
+  .zj-sun { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #F2BE5E; }
+  .zj-nowl { position: absolute; top: 0; transform: translateX(-50%); font-size: 11.5px; line-height: 14px; color: #FFFFFF; font-weight: 600; }
+  .zj-now { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #FFFFFF; box-shadow: 0 0 6px rgba(255, 255, 255, 0.8); }
+  .zj-list { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 6px 0 0; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .zj-list .major { color: var(--ink); }
+  .zj-list small { font-size: 12.5px; color: var(--faint); }
+  .zj-tw { position: relative; padding-top: 16px; }
+  .zj-sunl { position: absolute; top: 0; transform: translateX(-50%); font-size: 11.5px; line-height: 14px; color: #F2BE5E; }
+  .zj-axis { position: relative; height: 16px; margin-top: 3px; font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .zj-axis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .zj-axis span.first { transform: none; }
+  .zj-axis span.last { transform: translateX(-100%); }
+  .zj-axis .zj-sunt { color: #F2BE5E; font-weight: 600; }
+  .zj-leg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 10px; font-size: 12.5px; color: var(--faint); }
+  .zj-k { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-left: 6px; }
+  .zj-k:first-child { margin-left: 0; }
+  .zj-k.zj-sunk { width: 2px; background: #F2BE5E; }
+</style>

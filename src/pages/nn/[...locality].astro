@@ -1,0 +1,15 @@
+---
+// nn: /nn/<sted> og /nn/<sted>/fiske. Kontroll (404) og headere her, siden nb-siden her er en komponent (Response fra
+// en komponent returneres ikke); innholdet rendres av ../[...locality].astro, som henter språket fra Astro.url.
+import Page from '../[...locality].astro';
+import { bySlug, placeSlugs } from '../../lib/localities';
+export const prerender = false;
+
+const parts = (Astro.params.locality ?? '').split('/');
+const v = bySlug.get(parts[0]!);
+const ok = parts.length === 1 || (parts.length === 2 && parts[1] === 'fiske');
+if (!v || placeSlugs.has(v.slug) || !ok) return new Response(null, { status: 404 });
+if (v.t !== 'by') Astro.response.headers.set('X-Robots-Tag', 'noindex, follow');
+Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+---
+<Page {...Astro.props} />

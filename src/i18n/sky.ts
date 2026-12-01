@@ -1,0 +1,58 @@
+// Sol, måne, datoer (src/lib/sun.ts, src/lib/facts.ts, src/lib/sky/phases.ts, src/data/eclipses.ts).
+import { dict } from './index';
+import type { PhaseKind, SeasonKind } from '../lib/sky/phases';
+
+export const t = dict({
+  months: ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'],
+  monthsShort: ['jan.', 'feb.', 'mars', 'apr.', 'mai', 'juni', 'juli', 'aug.', 'sep.', 'okt.', 'nov.', 'des.'],
+  /** 0 = søndag (Date.getUTCDay). */
+  weekdays: ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'],
+  weekdaysShort: ['sø.', 'ma.', 'ti.', 'on.', 'to.', 'fr.', 'lø.'],
+  kl: 'kl.',
+  sameLength: 'like lang som i går',
+  longer: (m: number) => `${m} min lengre enn i går`,
+  shorter: (m: number) => `${m} min kortere enn i går`,
+  rises: 'opp', sets: 'ned',
+  phases: { new: 'nymåne', first: 'første kvarter', full: 'fullmåne', last: 'siste kvarter' } as Record<PhaseKind, string>,
+  /** Navn på fasen fra moonPhase() ut fra 0..1. */
+  phaseNames: ['nymåne', 'voksende månesigd', 'første kvarter', 'voksende måne', 'fullmåne', 'minkende måne', 'siste kvarter', 'minkende månesigd'],
+  seasons: { spring: 'vårjevndøgn', summer: 'sommersolverv', autumn: 'høstjevndøgn', winter: 'vintersolverv' } as Record<SeasonKind, string>,
+  eclipseKind: { total: 'total', 'partial': 'delvis', 'penumbral': 'halvskygge' } as Record<'total' | 'partial' | 'penumbral', string>,
+  eclipseNot: 'ikke synlig i Norge',
+  eclipseVis: (full: boolean, at: string) => `${full ? 'synlig' : 'delvis synlig'} rundt ${at}`,
+  eclipse: 'måneformørkelse',
+  twilight: { civil: 'Borgerlig', nautical: 'Nautisk', astro: 'Astronomisk' },
+  dawnFrom: 'demring fra', duskTo: 'skumring til',
+  day: (d: string, l: string) => `dagen ${d}, ${l}`,
+  lit: (name: string, pct: number) => `${name}, ${pct} % opplyst`,
+  polarNight: 'mørketid',
+  midnightSun: 'midnattssol',
+  noRise: 'sola står ikke opp i dag',
+  noSet: 'sola går ikke ned i dag',
+}, {
+  months: ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'],
+  monthsShort: ['jan.', 'feb.', 'mars', 'apr.', 'mai', 'juni', 'juli', 'aug.', 'sep.', 'okt.', 'nov.', 'des.'],
+  weekdays: ['sundag', 'måndag', 'tysdag', 'onsdag', 'torsdag', 'fredag', 'laurdag'],
+  weekdaysShort: ['su.', 'må.', 'ty.', 'on.', 'to.', 'fr.', 'la.'],
+  kl: 'kl.',
+  sameLength: 'like lang som i går',
+  longer: (m: number) => `${m} min lengre enn i går`,
+  shorter: (m: number) => `${m} min kortare enn i går`,
+  rises: 'opp', sets: 'ned',
+  phases: { new: 'nymåne', first: 'første kvarter', full: 'fullmåne', last: 'siste kvarter' },
+  phaseNames: ['nymåne', 'veksande månesigd', 'første kvarter', 'veksande måne', 'fullmåne', 'minkande måne', 'siste kvarter', 'minkande månesigd'],
+  seasons: { spring: 'vårjamdøger', summer: 'sommarsolkverv', autumn: 'haustjamdøger', winter: 'vintersolkverv' },
+  eclipseKind: { total: 'total', 'partial': 'delvis', 'penumbral': 'halvskugge' },
+  eclipseNot: 'ikkje synleg i Noreg',
+  eclipseVis: (full: boolean, at: string) => `${full ? 'synleg' : 'delvis synleg'} kring ${at}`,
+  eclipse: 'måneformørking',
+  twilight: { civil: 'Borgarleg', nautical: 'Nautisk', astro: 'Astronomisk' },
+  dawnFrom: 'demring frå', duskTo: 'skumring til',
+  day: (d: string, l: string) => `dagen ${d}, ${l}`,
+  lit: (name: string, pct: number) => `${name}, ${pct} % opplyst`,
+  polarNight: 'mørketid',
+  midnightSun: 'midnattssol',
+  noRise: 'sola kjem ikkje opp i dag',
+  noSet: 'sola går ikkje ned i dag',
+});
+

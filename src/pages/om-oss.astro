@@ -1,0 +1,46 @@
+---
+// Om oss: kort og fra hjertet. nn: src/pages/nn/om-oss.astro.
+import PageLayout from '../layouts/PageLayout.astro';
+import { CONTACT_EMAIL as mail, SELSKAP } from '../lib/contact';
+import { pageLd, websiteLd } from '../lib/seo';
+import { href, langOf, tx } from '../i18n';
+
+const L = langOf(Astro.url);
+const h = (p: string) => href(L, p);
+const description = tx(L,
+  'Hvorfor vaer.agdir.no finnes: vi ville bare lage noe fint for sjelen. Været i Norge som et levende landskap.',
+  'Kvifor vaer.agdir.no finst: vi ville berre lage noko fint for sjela. Vêret i Noreg som eit levande landskap.');
+const jsonld = [websiteLd(), ...pageLd(h('/om-oss'), 'Om oss', description, [['Om oss', '/om-oss']])];
+---
+<PageLayout title="Om oss" description={description} jsonld={jsonld} crumbs={[['Om oss', '/om-oss']]}>
+  <h1>Om oss</h1>
+  {L === 'nn' ? <>
+    <p class="lead">Vi ville berre lage noko fint for sjela.</p>
+    <p>Det finst mange vêrmeldingar, og dei fleste er tabellar. Vi ville sjå ut av vindauget: sjå kvar på himmelen sola eller månen står, om det regnar, om det bles, om det er dogg eller rim på graset. Difor har kvar stad sitt eige landskap som lever med det verkelege vêret.</p>
+    <p>Utan reklame, utan konto, utan informasjonskapselbanner. Berre vêret og litt venleik.</p>
+    <h2 id="hjemskjerm">vaer.agdir.no på heimeskjermen</h2>
+    <p>vaer.agdir.no kan leggjast til på heimeskjermen som ei app: ho opnar seg i fullskjerm, utan nettlesarlinjer. Ingenting må lastast ned frå ein appbutikk, og sida blir alltid lasta fersk, så ingenting må oppdaterast.</p>
+    <ul>
+      <li><b>iPhone og iPad:</b> opne vaer.agdir.no i Safari, trykk på <b>Del</b> (firkanten med pil opp) og vel <b>Legg til på Hjem-skjerm</b>.</li>
+      <li><b>Android:</b> opne vaer.agdir.no i Chrome, trykk på menyen <b>⋮</b> og vel <b>Legg til på startskjermen</b> eller <b>Installer app</b>.</li>
+    </ul>
+    <p>Ikonet opnar framsida med kartet. Vil du ha byen din med ein gong, legg til sida for byen, til dømes <a href={h('/oslo')}>vaer.agdir.no/nn/oslo</a>.</p>
+    <p>vaer.agdir.no blir driven av {SELSKAP.navn} i Arendal.</p>
+    <p class="lead"><b>God fornøying.</b></p>
+    <p class="muted">Vêrmelding: <a href="https://www.met.no/" rel="noopener">Meteorologisk institutt</a> (MET Norway, CC BY 4.0). Stadnamn: <a href="https://www.kartverket.no/" rel="noopener">Kartverket</a> (CC BY 4.0). Klima: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> (ERA5, CC BY 4.0). Målingar ved stasjonane: <a href="https://lmt.nibio.no/" rel="noopener">NIBIO</a> (LMT). Sol og måne er rekna ut etter koordinatane. Vil du seie oss noko: <a href={`mailto:${mail}`}>{mail}</a>.</p>
+  </> : <>
+    <p class="lead">Vi ville bare lage noe fint for sjelen.</p>
+    <p>Det finnes mange værmeldinger, og de fleste er tabeller. Vi ville se ut av vinduet: se hvor på himmelen sola eller månen står, om det regner, om det blåser, om det er dugg eller rim på gresset. Derfor har hvert sted sitt eget landskap som lever med det virkelige været.</p>
+    <p>Uten reklame, uten konto, uten informasjonskapselbanner. Bare været og litt skjønnhet.</p>
+    <h2 id="hjemskjerm">vaer.agdir.no på hjemskjermen</h2>
+    <p>vaer.agdir.no kan legges til på hjemskjermen som en app: den åpnes i fullskjerm, uten nettleserlinjer. Ingenting må lastes ned fra en appbutikk, og siden lastes alltid fersk, så ingenting må oppdateres.</p>
+    <ul>
+      <li><b>iPhone og iPad:</b> åpne vaer.agdir.no i Safari, trykk på <b>Del</b> (firkanten med pil opp) og velg <b>Legg til på Hjem-skjerm</b>.</li>
+      <li><b>Android:</b> åpne vaer.agdir.no i Chrome, trykk på menyen <b>⋮</b> og velg <b>Legg til på startskjermen</b> eller <b>Installer app</b>.</li>
+    </ul>
+    <p>Ikonet åpner forsiden med kartet. Vil du ha byen din med en gang, legg til siden for byen, for eksempel <a href={h('/oslo')}>vaer.agdir.no/oslo</a>.</p>
+    <p>vaer.agdir.no drives av {SELSKAP.navn} i Arendal.</p>
+    <p class="lead"><b>God fornøyelse.</b></p>
+    <p class="muted">Værvarsel: <a href="https://www.met.no/" rel="noopener">Meteorologisk institutt</a> (MET Norway, CC BY 4.0). Stedsnavn: <a href="https://www.kartverket.no/" rel="noopener">Kartverket</a> (CC BY 4.0). Klima: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> (ERA5, CC BY 4.0). Målinger ved stasjonene: <a href="https://lmt.nibio.no/" rel="noopener">NIBIO</a> (LMT). Sol og måne er beregnet etter koordinatene. Vil du si oss noe: <a href={`mailto:${mail}`}>{mail}</a>.</p>
+  </>}
+</PageLayout>

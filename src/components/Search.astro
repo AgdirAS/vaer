@@ -1,0 +1,172 @@
+---
+// Stedsvalg og søk (dialog). Åpnes av hvilken som helst knapp med [data-open-search]. For tomt søk vises
+// sist valgte steder (localStorage vaer-recent, hvert kan slettes med ×) og byer med nåværende temperatur; ved skriving søkes i alle steder (/steder.json, lastes ved første åpning).
+import { places } from '../data/places';
+import { href, langOf } from '../i18n';
+import { mk } from '../i18n/weather';
+
+// `fishing`: på fiskesider fører valget til /<sted>/fiske.
+interface Props { current?: string; fishing?: boolean }
+const { current, fishing = false } = Astro.props;
+const L = langOf(Astro.url), T = mk(L);
+const list = [...places].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
+---
+<dialog class="mk" data-mk aria-label={T.dialog} data-fishing={fishing ? '1' : undefined}>
+  <form method="dialog" class="mk-in">
+    <div class="mk-head">
+      <input type="search" placeholder={T.placeholder} aria-label={T.placeholder.replace(/ …$/, '')} data-q autocomplete="off" enterkeyhint="go" role="combobox" aria-controls="mk-res" aria-expanded="false" />
+      <button type="submit" class="mk-x" aria-label={T.close}>×</button>
+    </div>
+    <button type="button" class="mk-near" data-near>{T.near}</button>
+    <section class="mk-recent" data-recent hidden>
+      <h2 class="mk-h">{T.recent}</h2>
+      <ul class="mk-list" data-recent-list></ul>
+    </section>
+    <ul class="mk-list" data-top>
+      {list.map((p) => <li><a href={href(L, fishing ? `/${p.slug}/fiske` : `/${p.slug}`)} aria-current={p.slug === current ? 'page' : undefined}><span>{p.name}</span><span class="mk-t" data-t={p.slug}></span></a></li>)}
+    </ul>
+    <ul class="mk-list" id="mk-res" role="listbox" data-res hidden></ul>
+    <p class="mk-none" data-none hidden>{T.none}</p>
+    <a class="mk-all" href={href(L, '/steder')}>{T.all}</a>
+  </form>
+</dialog>
+
+<script>
+  import { loadIndex, nearest, search, type Hit } from '../lib/search';
+  import { icon, temp } from '../lib/weather';
+  import { bare, href, langOf } from '../i18n';
+  import { mk } from '../i18n/weather';
+  const L = langOf(location), T = mk(L);
+
+  const dlg = document.querySelector<HTMLDialogElement>('[data-mk]')!;
+  const q = dlg.querySelector<HTMLInputElement>('[data-q]')!;
+  const top = dlg.querySelector<HTMLElement>('[data-top]')!;
+  const res = dlg.querySelector<HTMLElement>('[data-res]')!;
+  const none = dlg.querySelector<HTMLElement>('[data-none]')!;
+  const LOCALITY_TYPES = T.types;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&${({ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' } as Record<string, string>)[c]};`);
+
+  for (const b of document.querySelectorAll('[data-open-search]')) b.addEventListener('click', open);
+  function open() {
+    dlg.showModal(); q.value = ''; show([], ''); drawRecent(); q.focus();
+    loadTemps(); loadIndex().catch(() => {});
+  }
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+
+  let seq = 0, sel = -1;
+  q.addEventListener('input', async () => {
+    const v = q.value, my = ++seq;
+    if (!v.trim()) return show([], '');
+    try { const hits = await search(v); if (my === seq) show(hits, v); } catch { if (my === seq) show([], v); }
+  });
+  function show(hits: Hit[], v: string) {
+    const on = !!v.trim();
+    top.hidden = on; recentBox.hidden = on || !recent().length; res.hidden = !on || !hits.length; none.hidden = !on || hits.length > 0;
+    q.setAttribute('aria-expanded', String(on && hits.length > 0));
+    sel = -1;
+    res.innerHTML = hits.map((h, i) => `<li role="option" id="mk-o${i}"><a href="${href(L, `/${h.slug}`)}"><span>${esc(h.n)}</span><small>${h.t === 'by' ? LOCALITY_TYPES.by + ', ' : h.t === 'grend' ? LOCALITY_TYPES.grend + ', ' : ''}${esc(h.sub)}</small></a></li>`).join('');
+  }
+  // Piltaster går gjennom resultatene, Enter åpner den valgte (eller den første).
+  q.addEventListener('keydown', (e) => {
+    const items = [...(res.hidden ? top : res).querySelectorAll<HTMLAnchorElement>('li:not([hidden]) a')];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      sel = Math.max(-1, Math.min(items.length - 1, sel + (e.key === 'ArrowDown' ? 1 : -1)));
+      items.forEach((a, i) => a.classList.toggle('mk-sel', i === sel));
+      items[sel]?.scrollIntoView({ block: 'nearest' });
+      if (!res.hidden) q.setAttribute('aria-activedescendant', sel >= 0 ? `mk-o${sel}` : '');
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      (items[sel] ?? items[0])?.click();
+    }
+  });
+
+  // Sist søkte: hvert valgte sted havner øverst i listen (opptil 6), × sletter det.
+  type Recent = { n: string; slug: string; sub: string };
+  const KEY = 'vaer-recent', MAX = 6;
+  const recentBox = dlg.querySelector<HTMLElement>('[data-recent]')!;
+  const recentList = dlg.querySelector<HTMLElement>('[data-recent-list]')!;
+  function recent(): Recent[] {
+    try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v.filter((r) => r && typeof r.slug === 'string' && typeof r.n === 'string') : []; } catch { return []; }
+  }
+  function saveRecent(list: Recent[]) {
+    try { if (list.length) localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX))); else localStorage.removeItem(KEY); } catch {}
+  }
+  function drawRecent() {
+    const list = recent();
+    recentBox.hidden = !list.length || !!q.value.trim();
+    recentList.innerHTML = list.map((r) => `<li class="mk-r"><a href="${esc(href(L, `/${r.slug}`))}"><span>${esc(r.n)}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</a><button type="button" class="mk-del" data-del="${esc(r.slug)}" aria-label="${esc(T.del(r.n))}">×</button></li>`).join('');
+  }
+  recentList.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-del]');
+    if (!b) return;
+    e.preventDefault();
+    saveRecent(recent().filter((r) => r.slug !== b.dataset.del));
+    drawRecent(); q.focus();
+  });
+  // Enhver lenke til et sted i dialogen (resultat, 31 steder, sist søkt) lagrer det.
+  dlg.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('.mk-list a');
+    if (!a) return;
+    const slug = bare(a.pathname).slice(1).replace(/\/fiske$/, '');
+    const n = a.querySelector('span')?.textContent?.trim() ?? slug;
+    const sub = a.querySelector('small')?.textContent?.trim() ?? '';
+    saveRecent([{ n, slug, sub }, ...recent().filter((r) => r.slug !== slug)]);
+    if (cities) { e.preventDefault(); fishingHrefOf(slug).then((u) => { location.href = u; }); }
+  });
+  // Fiskemodus: fiskesiden til valgt sted (alle steder har en).
+  const cities = dlg.dataset.fishing ? true : null;
+  const fishingHrefOf = async (slug: string) => href(L, `/${slug}/fiske`);
+
+  let temps = false;
+  function loadTemps() {
+    if (temps) return; temps = true;
+    fetch('/data/summary.json', { cache: 'no-cache' }).then((r) => r.json()).then((s: { start: string; places: { slug: string; t: (number | null)[]; s: (string | null)[] }[] }) => {
+      const i = Math.max(0, Math.floor((Date.now() - new Date(s.start).valueOf()) / 3600e3));
+      for (const p of s.places) { const el = dlg.querySelector(`[data-t="${p.slug}"]`); if (el) el.innerHTML = `${icon(p.s[i] ?? null, 18)} ${temp(p.t[i])}`; }
+    }).catch(() => {});
+  }
+
+  const nearBtn = dlg.querySelector<HTMLButtonElement>('[data-near]')!;
+  nearBtn.addEventListener('click', () => {
+    if (!navigator.geolocation) { nearBtn.textContent = T.noGeo; return; }
+    nearBtn.textContent = T.seeking;
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const n = await nearest(pos.coords.latitude, pos.coords.longitude).catch(() => null);
+      // I Nord-Norge og i fjellet er bosatte steder sjeldne: 60 km.
+      if (n && n.km < 60) location.href = href(L, cities ? `/${n.hit.slug}/fiske` : `/${n.hit.slug}`);
+      else nearBtn.textContent = n ? T.notNorway : T.loadFail;
+    }, () => { nearBtn.textContent = T.geoFail; }, { maximumAge: 600e3, timeout: 10e3 });
+  });
+</script>
+
+<style>
+  .mk { width: min(440px, calc(100vw - 24px)); max-height: min(640px, calc(100svh - 48px)); padding: 0; border: 1px solid var(--glass-line); border-radius: calc(18px * var(--sq, 1)); background: rgba(10, 24, 30, 0.92); color: var(--ink); backdrop-filter: blur(14px); text-shadow: none; }
+  .mk::backdrop { background: rgba(3, 10, 14, 0.5); }
+  .mk[open] { animation: mk-pop 200ms var(--ease-out); }
+  .mk[open]::backdrop { animation: mk-fade 200ms ease; }
+  @keyframes mk-pop { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+  @keyframes mk-fade { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .mk[open] { animation-name: mk-fade; } }
+  .mk-in { display: flex; flex-direction: column; max-height: inherit; }
+  .mk-head { display: flex; gap: 8px; padding: 12px; }
+  .mk-head input { flex: 1; height: 44px; padding: 0 14px; border: 1px solid var(--glass-line); border-radius: calc(11px * var(--sq, 1)); background: rgba(255, 255, 255, 0.06); }
+  .mk-x { width: 44px; border: 0; border-radius: calc(11px * var(--sq, 1)); background: rgba(255, 255, 255, 0.08); font-size: 24px; cursor: pointer; }
+  .mk-near { margin: 0 12px 8px; height: 40px; border: 1px dashed rgba(255, 255, 255, 0.3); border-radius: calc(11px * var(--sq, 1)); background: transparent; cursor: pointer; font-weight: 600; }
+  .mk-list { margin: 0; padding: 0 6px 6px; list-style: none; overflow-y: auto; }
+  .mk-list :global(a) { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: calc(10px * var(--sq, 1)); text-decoration: none; }
+  .mk-list :global(a:hover), .mk-list :global(a:focus-visible), .mk-list :global(a.mk-sel) { background: rgba(255, 255, 255, 0.08); }
+  .mk-list a[aria-current='page'] { background: rgba(200, 40, 63, 0.35); }
+  .mk-list :global(small) { color: var(--faint); font-size: 13px; text-align: right; }
+  .mk-list :global(span) { min-width: 0; }
+  .mk-t { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .mk-h { margin: 2px 18px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+  .mk-recent { flex: none; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--glass-line); }
+  .mk-recent .mk-list { overflow: visible; }
+  .mk-list :global(.mk-r) { display: flex; align-items: center; gap: 4px; }
+  .mk-list :global(.mk-r a) { flex: 1; min-width: 0; }
+  .mk-list :global(.mk-del) { flex: none; width: 36px; height: 36px; border: 0; border-radius: calc(9px * var(--sq, 1)); background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
+  .mk-list :global(.mk-del:hover), .mk-list :global(.mk-del:focus-visible) { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
+  .mk-none { margin: 4px 18px 12px; color: var(--muted); }
+  .mk-all { margin: 0 12px 12px; padding: 8px 6px 0; border-top: 1px solid var(--glass-line); font-size: 14px; color: var(--muted); }
+</style>

@@ -1,0 +1,107 @@
+---
+// Utviklingsvisning: én side med iframe for datamaskin og telefon side om side (http://localhost:4331/dev?p=/oslo).
+// Bare lokalt: scripts/pages.sh sletter dev.html fra publiseringen. I dev-modus omdirigerer Base.astro hver side som ikke er iframe
+// hit; uten ramme: ?solo (huskes i denne fanen) eller knappen "uten ramme".
+---
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>dev</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0B1A1F; --line: rgba(255, 255, 255, 0.14); --ink: #E8EEF0; --muted: #8FA3AA; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; }
+    header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+    header b { margin-right: 8px; }
+    input { width: 220px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #0F252C; color: var(--ink); font: inherit; }
+    button, select { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #12303A; color: var(--ink); font: inherit; cursor: pointer; }
+    button:hover, .btn:hover { background: #1A3E4A; }
+    .btn { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #12303A; color: var(--ink); text-decoration: none; }
+    .links { display: flex; flex-wrap: wrap; gap: 4px; }
+    .links button { padding: 4px 8px; font-size: 12.5px; }
+    main { flex: 1; min-height: 0; display: flex; gap: 24px; padding: 16px; }
+    .dev { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .dev h2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .desk { flex: 1; }
+    .frame { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #000; }
+    .phone .frame { border: 10px solid #1C1F22; border-radius: 38px; box-shadow: 0 0 0 1px var(--line); }
+    iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <b>vær · dev</b>
+    <form id="f"><input id="p" value="/oslo" aria-label="Sti" /></form>
+    <button id="r" title="Last begge på nytt">↻</button>
+    <a id="solo" class="btn" target="_blank" title="Åpne denne siden uten ramme i ny fane">uten ramme ↗</a>
+    <select id="dsize" aria-label="Størrelse datamaskin">
+      <option value="1440x900">1440×900</option>
+      <option value="1280x800">1280×800</option>
+      <option value="1920x1080">1920×1080</option>
+      <option value="1024x768">1024×768</option>
+    </select>
+    <select id="psize" aria-label="Størrelse telefon">
+      <option value="390x844">iPhone 13/14 390×844</option>
+      <option value="375x667">iPhone SE 375×667</option>
+      <option value="430x932">iPhone Pro Max 430×932</option>
+      <option value="360x800">Android 360×800</option>
+    </select>
+    <div class="links">
+      <button data-p="/">/</button><button data-p="/nn">/nn</button><button data-p="/oslo">/oslo</button><button data-p="/nn/oslo">/nn/oslo</button><button data-p="/oslo?fiske">?fiske</button><button data-p="/arendal">/arendal</button><button data-p="/tromso">/tromso</button>
+      <button data-p="/oslo/fiske">/oslo/fiske</button><button data-p="/oslo/sol">/oslo/sol</button><button data-p="/sol">/sol</button><button data-p="/klima">/klima</button><button data-p="/steder">/steder</button>
+      <button data-p="/oslo?vaer=torden">torden</button><button data-p="/oslo?vaer=sno">snø</button>
+    </div>
+  </header>
+  <main>
+    <section class="dev desk"><h2 id="dl">Datamaskin</h2><div class="frame" id="dbox"><iframe id="d" title="Datamaskin"></iframe></div></section>
+    <section class="dev phone"><h2 id="pl">Telefon</h2><div class="frame" id="pbox"><iframe id="ph" title="Telefon"></iframe></div></section>
+  </main>
+  <script>
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const d = $<HTMLIFrameElement>('d'), ph = $<HTMLIFrameElement>('ph'), pIn = $<HTMLInputElement>('p');
+    const dsize = $<HTMLSelectElement>('dsize'), psize = $<HTMLSelectElement>('psize');
+    const qs = new URLSearchParams(location.search);
+    const LS = 'vaer-dev';
+    try { const s = JSON.parse(localStorage.getItem(LS) || '{}'); if (s.d) dsize.value = s.d; if (s.p) psize.value = s.p; } catch {}
+    pIn.value = qs.get('p') || '/oslo';
+    const wh = (v: string) => v.split('x').map(Number) as [number, number];
+
+    /** Iframe i riktig størrelse (slik at media queries virker), skalert ned så den passer. */
+    function fit() {
+      const main = document.querySelector('main')!, H = main.clientHeight - 32 - 26; // padding, overskrift
+      const [pw, phh] = wh(psize.value), [dw, dh] = wh(dsize.value);
+      const ps = Math.min(1, (H - 20) / phh); // 20 = telefonramme
+      Object.assign(ph.style, { width: pw + 'px', height: phh + 'px', transform: `scale(${ps})` });
+      $('pbox').style.width = pw * ps + 20 + 'px'; $('pbox').style.height = phh * ps + 20 + 'px';
+      const W = $('dbox').parentElement!.clientWidth;
+      const ds = Math.min(1, W / dw, H / dh);
+      Object.assign(d.style, { width: dw + 'px', height: dh + 'px', transform: `scale(${ds})` });
+      $('dbox').style.width = dw * ds + 'px'; $('dbox').style.height = dh * ds + 'px';
+      $('dl').textContent = `Datamaskin ${dw}×${dh} · ${Math.round(ds * 100)}%`;
+      $('pl').textContent = `Telefon ${pw}×${phh} · ${Math.round(ps * 100)}%`;
+      try { localStorage.setItem(LS, JSON.stringify({ d: dsize.value, p: psize.value })); } catch {}
+    }
+    function go(p: string) {
+      if (!p.startsWith('/')) p = '/' + p;
+      pIn.value = p;
+      d.src = p; ph.src = p;
+      ($('solo') as HTMLAnchorElement).href = p + (p.includes('?') ? '&' : '?') + 'solo';
+      history.replaceState(null, '', `?p=${encodeURIComponent(p)}`);
+    }
+    $('f').addEventListener('submit', (e) => { e.preventDefault(); go(pIn.value.trim()); });
+    $('r').addEventListener('click', () => { d.contentWindow?.location.reload(); ph.contentWindow?.location.reload(); });
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-p]')) b.addEventListener('click', () => go(b.dataset.p!));
+    dsize.addEventListener('change', fit); psize.addEventListener('change', fit);
+    // Hvis én iframe navigerer til en annen side, følger den andre etter (samme origin, så stien kan leses).
+    for (const [a, b] of [[d, ph], [ph, d]] as const) a.addEventListener('load', () => {
+      try { const p = a.contentWindow!.location.pathname + a.contentWindow!.location.search; if (p !== pIn.value) { pIn.value = p; ($('solo') as HTMLAnchorElement).href = p + (p.includes('?') ? '&' : '?') + 'solo'; history.replaceState(null, '', `?p=${encodeURIComponent(p)}`); const q = b.contentWindow!.location; if (q.pathname + q.search !== p) b.src = p; } } catch {}
+    });
+    addEventListener('resize', fit);
+    fit(); go(pIn.value);
+  </script>
+</body>
+</html>

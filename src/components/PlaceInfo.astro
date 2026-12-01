@@ -1,0 +1,94 @@
+---
+// Tekst for de kuraterte stedene under landskapet: historie / omtale, midnattssol / polarnatt (i nord), klimaområde
+// og klima sammenlignet med de andre. Alt er valgfritt utenom sol: et sted uten `about`, `zone` eller klimadata viser
+// bare det som finnes. Data: src/data/places/<slug>/index.ts, src/data/climate-zones.ts, climate.json. Endres sjelden, så
+// Google ser for hvert sted sitt eget innhold, ikke malens.
+import type { Place } from '../data/places';
+import { ZONES } from '../data/climate-zones';
+import { aboutOf } from '../data/place-texts';
+import { CLIMATE_SOURCE, CLIMATE_YEARS, CLIMATE_CITY_COUNT, fmt, thermalSeasons, highlights, climateOf, distanceToSea, climateTable } from '../lib/climate';
+import { dayKey } from '../lib/weather';
+import { dateIn, polarSeasons } from '../lib/sun';
+import { href, langOf } from '../i18n';
+import { tp } from '../i18n/places';
+
+interface Props { place: Place }
+const { place } = Astro.props;
+const L = langOf(Astro.url);
+const T = tp(L);
+const about = aboutOf(place.slug);
+const zone = place.zone ? ZONES[place.zone] : null;
+const k = climateOf(place.slug);
+const hl = k ? highlights(place.slug, L) : [];
+const g = k ? thermalSeasons(place.slug) : null;
+const seaKm = distanceToSea(place);
+const and = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} ${T.and} ${a.at(-1)}` : a[0] ?? '');
+// Midnattssol i år og polarnatt denne vinteren (bare i nord, nord for polarsirkelen).
+const pp = polarSeasons(dayKey(new Date()), place.lat, place.lon);
+const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+const polarLines = [
+  ...pp.sun.map(([a, b]) => T.midnightSun(dateIn(a, L), dateIn(b, L), days(a, b))),
+  ...pp.night.map(([a, b]) => T.polarNight(dateIn(a, L), dateIn(b, L), days(a, b))),
+];
+const climateHtml = k && g ? [
+  T.where(place.name, seaKm === null ? T.atSea : T.fromSea(seaKm), k.elevation),
+  T.temps(CLIMATE_YEARS, fmt(k.jan, 1), fmt(k.jul, 1)),
+  g.winter === 0
+    ? T.noWinter(place.loc, g.longest.n, g.longest.d)
+    : T.seasons(g.winter, g.summer, CLIMATE_CITY_COUNT, g.longest.n, g.longest.d, g.shortest.n, g.shortest.d === 0 ? T.noneAvg : T.days(g.shortest.d)),
+  g.summer === 0 && g.winter === 0 ? T.noSummer : '',
+  hl.length > 0 ? T.stands(CLIMATE_CITY_COUNT, place.name, and(hl)) : '',
+].join('') : '';
+---
+<section class="pc" aria-label={place.name}>
+  {about && (
+    <>
+      <h3>{T.history(place.name)}</h3>
+      <p>{about[L]}</p>
+    </>
+  )}
+
+  {polarLines.length > 0 && (
+    <>
+      <h3>{T.polarH}</h3>
+      <p>{polarLines.join(' ')}</p>
+    </>
+  )}
+
+  {zone && (
+    <>
+      <h3>{T.climate(place.loc, zone.n[L])}</h3>
+      <p>{zone.text[L]}</p>
+    </>
+  )}
+  {k && g && (
+    <>
+      <p set:html={climateHtml} />
+      <div class="pc-scroll">
+        <table class="pc-t">
+          <caption>{T.caption(place.name, CLIMATE_CITY_COUNT, CLIMATE_YEARS)}</caption>
+          <thead><tr><th>{T.th.what}</th><th>{place.name}</th><th>{T.th.rank}</th></tr></thead>
+          <tbody>
+            {climateTable(place.slug, L).map((r) => <tr><th scope="row"><a href={r.href}>{r.n}</a></th><td><b>{r.v}</b> {r.u}</td><td>{T.rankOf(r.rank, r.of)}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p class="pc-src"><a href={href(L, '/klima')}>{T.allLink(CLIMATE_CITY_COUNT)}</a> · {T.src(CLIMATE_SOURCE)}</p>
+    </>
+  )}
+</section>
+
+<style>
+  .pc { margin-top: 32px; }
+  .pc h3 { font-family: var(--f-head); font-size: 22px; letter-spacing: -0.01em; margin: 32px 0 10px; }
+  .pc p { color: var(--muted); max-width: 46em; line-height: 1.55; }
+  .pc b { color: var(--ink); }
+  .pc-scroll { overflow-x: auto; margin: 18px 0 0; }
+  .pc-t { border-collapse: collapse; min-width: 360px; width: 100%; font-variant-numeric: tabular-nums; }
+  .pc-t caption { text-align: left; color: var(--faint); font-size: 13px; padding-bottom: 6px; }
+  .pc-t th, .pc-t td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--glass-line); font-size: 15px; }
+  .pc-t thead th { color: var(--faint); font-size: 13px; font-weight: 600; }
+  .pc-t tbody th { font-weight: 400; color: var(--muted); }
+  .pc-t td:nth-child(n + 4) { color: var(--faint); font-size: 14px; }
+  .pc-src { font-size: 13px; color: var(--faint) !important; }
+</style>

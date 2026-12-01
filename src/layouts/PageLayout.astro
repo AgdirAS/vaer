@@ -1,0 +1,140 @@
+---
+// Tekstsider (sol, måne, klima, juridiske): samme mørke farge og fonter som landskapet, men lesbart innhold og tabeller.
+import Base from './Base.astro';
+import Search from '../components/Search.astro';
+import Header from '../components/Header.astro';
+import Share from '../components/Share.astro';
+import LanguageSwitch from '../components/LanguageSwitch.astro';
+import Agdir from '../components/Agdir.astro';
+import { href, langOf } from '../i18n';
+import { t } from '../i18n/common';
+interface Props { title: string; description: string; image?: string; jsonld?: Record<string, unknown>[]; crumbs?: [string, string][]; wide?: boolean; ogUrl?: boolean; share?: { slug: string; name: string; text: string };
+  /** Sol og måne i toppen for dette stedet (ellers Oslo). */ header?: { lat: number; lon: number; loc: string };
+  /** Fiskesider (`fishing`): uten «søk etter sted»-knappen (stedsvalget ligger i tittelen), søket fører til fiskesidene. */ fishing?: boolean }
+const { crumbs = [], wide = false, share, header, fishing = false, ...rest } = Astro.props;
+const L = langOf(Astro.url);
+const T = t(L);
+const h = (p: string) => href(L, p);
+---
+<Base {...rest}>
+  <div class:list={["lp", { "lp-wide": wide }]}>
+    {Astro.slots.has('top') ? <header class="lp-top lp-top-own"><slot name="top" /></header> : (
+    <header class="lp-top">
+      <Header {...header} />
+      {crumbs.length > 0 && (
+        <nav aria-label={T.crumbs} class="lp-crumbs">
+          {crumbs.map(([n, u], i) => i === crumbs.length - 1 ? <span aria-current="page">{n}</span> : <><a href={h(u)}>{n}</a><span aria-hidden="true"> › </span></>)}
+        </nav>
+      )}
+      <div class="lp-acts">
+      {share && <Share {...share} label={T.share} />}
+      <LanguageSwitch short />
+      {!fishing && <button type="button" class="lp-find" data-open-search aria-haspopup="dialog" aria-label={T.find}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>{T.find}</span></button>}
+      </div>
+    </header>
+    )}
+    <main class="lp-main"><slot /></main>
+    <footer class="lp-foot">
+      <nav aria-label={T.navMain}><a href={h('/')}>{T.nav.home}</a> · <a href={h('/steder')}>{T.nav.places}</a> · <a href={h('/sol')}>{T.nav.sun}</a> · <a href={h('/maane')}>{T.nav.moon}</a> · <a href={h('/fiske')}>{T.nav.fish}</a> · <a href={h('/klima')}>{T.nav.climate}</a></nav>
+      <nav aria-label={T.navLegal} class="lp-legal"><a href={h('/om-oss')}>{T.legal.about}</a> · <a href={h('/vilkar')}>{T.legal.terms}</a> · <a href={h('/personvern')}>{T.legal.privacy}</a> · <a href={h('/informasjonskapsler')}>{T.legal.cookies}</a></nav>
+      <LanguageSwitch class="lp-lang" />
+      <p>{T.footNote}</p>
+      <p><Agdir /></p>
+    </footer>
+  </div>
+  <Search fishing={fishing} />
+</Base>
+
+<style>
+  .lp-wide { max-width: 1240px !important; }
+  .lp { max-width: 960px; margin: 0 auto; padding: 20px var(--pad) 48px; background: radial-gradient(ellipse at 50% -10%, rgba(64, 110, 140, 0.35), transparent 60%); }
+  .lp-top.lp-top-own { flex-wrap: nowrap; gap: 8px; margin-bottom: 14px; }
+  @media (max-width: 560px) { .lp-top.lp-top-own { flex-wrap: wrap; } }
+  .lp-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 28px; }
+  .lp-crumbs { font-size: 14px; color: var(--muted); }
+  .lp-acts { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .lp-find { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--glass-line); border-radius: calc(11px * var(--sq, 1)); background: var(--glass); cursor: pointer; font-weight: 600; }
+  @media (max-width: 560px) { .lp-find span { display: none; } .lp-find { padding: 0 11px; } }
+  .lp-main :global(h1) { font-family: var(--f-head); font-size: clamp(32px, 5vw, 52px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 14px; }
+  .lp-main :global(h2) { font-family: var(--f-head); font-size: 24px; letter-spacing: -0.01em; margin: 36px 0 10px; }
+  .lp-main :global(.lead) { font-size: 19px; color: var(--muted); max-width: 46em; margin: 0 0 20px; }
+  .lp-main :global(.lead b) { color: var(--ink); }
+  .lp-main :global(.cards) { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 18px 0; }
+  .lp-main :global(.card) { padding: 14px 16px; border: 1px solid var(--glass-line); border-radius: calc(14px * var(--sq, 1)); background: var(--glass); }
+  .lp-main :global(.card small) { display: block; color: var(--faint); font-size: 13px; }
+  .lp-main :global(.card b) { display: block; font-family: var(--f-head); font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .lp-main :global(table) { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+  .lp-main :global(th), .lp-main :global(td) { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  .lp-main :global(th) { color: var(--faint); font-weight: 500; font-size: 13px; }
+  .lp-main :global(tr.today td) { color: #FFE7A8; font-weight: 600; }
+  .lp-main :global(details) { border-bottom: 1px solid var(--glass-line); }
+  .lp-main :global(summary) { cursor: pointer; padding: 12px 0; font-family: var(--f-head); font-size: 19px; font-weight: 600; }
+  .lp-main :global(details table) { margin-bottom: 14px; }
+  .lp-main :global(.places) { columns: 4 150px; padding: 0; list-style: none; margin: 0; }
+  .lp-main :global(.places li) { padding: 3px 0; }
+  .lp-main :global(p) { max-width: 46em; }
+  .lp-main :global(.muted) { color: var(--faint); font-size: 14px; }
+  .lp-foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--glass-line); font-size: 13.5px; color: var(--faint); }
+  .lp-foot nav { color: var(--muted); margin-bottom: 8px; }
+  .lp-foot .lp-legal { color: var(--faint); margin: 8px 0 0; }
+  .lp-foot :global(.lp-lang) { margin: 10px 0 0; }
+  @media (max-width: 560px) { .lp-main :global(table) { font-size: 14px; } }
+  /* Sorterbare kolonner (skript under): overskriften er en knapp, pilen viser retningen. */
+  .lp-main :global(th .lp-sort) { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .lp-main :global(th .lp-sort::after) { content: '↕'; font-size: 11px; opacity: 0.35; }
+  .lp-main :global(th[aria-sort='ascending'] .lp-sort::after) { content: '↑'; opacity: 0.9; }
+  .lp-main :global(th[aria-sort='descending'] .lp-sort::after) { content: '↓'; opacity: 0.9; }
+  .lp-main :global(th[aria-sort]) { color: var(--ink); }
+  @media (hover: hover) { .lp-main :global(th .lp-sort:hover) { color: var(--ink); } }
+</style>
+
+<script>
+  // Sortering av tabeller etter valgfri kolonne (stigende/synkende). Nøkkel ut fra celleteksten: datoer ("21. desember") etter
+  // opprinnelig rekkefølge (tabellene er allerede kronologiske), klokkeslett "08:20" og intervall "08:20–16:00" etter minutter,
+  // "7 t 35 min" etter varighet, ukedager etter rekkefølge (nb og nn), tall som tall, ellers alfabetisk. "–" alltid sist.
+  // Tabeller på juridiske sider (.tbl) sorteres ikke.
+  const WD = [['mandag', 'måndag'], ['tirsdag', 'tysdag'], ['onsdag'], ['torsdag'], ['fredag'], ['lørdag', 'laurdag'], ['søndag', 'sundag']];
+  const collator = new Intl.Collator('nb');
+  type Key = { n: number } | { s: string } | null;
+  function keyOf(text: string, row: number): Key {
+    const t = text.trim();
+    if (!t || t === '–') return null;
+    if (/\d{1,2}\.\s*[a-zæøå]/i.test(t)) return { n: row };
+    const dur = /^(\d+)\s*t(?:\s*(\d+)\s*min)?/.exec(t) ?? /^()(\d+)\s*min/.exec(t);
+    if (dur) return { n: +(dur[1] || 0) * 60 + +(dur[2] || 0) };
+    const hm = /^(\d{1,2}):(\d{2})/.exec(t);
+    if (hm) return { n: +hm[1]! * 60 + +hm[2]! };
+    const wd = WD.findIndex((w) => w.includes(t.toLowerCase()));
+    if (wd >= 0) return { n: wd };
+    const num = /^[+−-]?\d+(?:[.,]\d+)?/.exec(t);
+    if (num) return { n: parseFloat(num[0].replace('−', '-').replace(',', '.')) };
+    return { s: t };
+  }
+  const cmp = (a: Key, b: Key) => {
+    if (!a || !b) return a ? -1 : b ? 1 : 0;
+    if ('n' in a && 'n' in b) return a.n - b.n;
+    return collator.compare('s' in a ? a.s : String(a.n), 's' in b ? b.s : String(b.n));
+  };
+
+  for (const table of document.querySelectorAll<HTMLTableElement>('.lp-main table')) {
+    const body = table.tBodies[0];
+    if (table.closest('.tbl') || !body || body.rows.length < 3) continue;
+    const ths = [...table.querySelectorAll<HTMLTableCellElement>('thead th')];
+    const rows = [...body.rows].map((tr, i) => ({ tr, i }));
+    ths.forEach((th, col) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'lp-sort';
+      b.append(...th.childNodes);
+      th.append(b);
+      b.addEventListener('click', () => {
+        const dir = th.getAttribute('aria-sort') === 'ascending' ? -1 : 1;
+        for (const o of ths) o.removeAttribute('aria-sort');
+        th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+        const keyed = rows.map((r) => ({ ...r, k: keyOf(r.tr.cells[col]?.textContent ?? '', r.i) }));
+        // Tomme verdier alltid sist, uavhengig av retning.
+        keyed.sort((a, b) => (!a.k || !b.k ? cmp(a.k, b.k) : dir * cmp(a.k, b.k)) || a.i - b.i);
+        body.append(...keyed.map((r) => r.tr));
+      });
+    });
+  }
+</script>

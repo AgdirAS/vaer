@@ -1,0 +1,12 @@
+---
+// /fiske/kalender?sted=<slug>&ar=<år>: fiskekalender for et hvilket som helst sted, fylles ut av nettleseren (FishingCalendar.astro).
+import PageLayout from '../../layouts/PageLayout.astro';
+import FishingCalendar from '../../components/FishingCalendar.astro';
+import { href, langOf } from '../../i18n';
+import { todayOslo, t as tf } from '../../i18n/fishing';
+const L = langOf(Astro.url), K = tf(L).kal;
+const today = todayOslo();
+---
+<PageLayout title={K.pageTitle} description={K.pageDesc} crumbs={[[K.crumbFiske, href(L, '/fiske')], [K.crumbKal, href(L, '/fiske/kalender')]]}>
+  <FishingCalendar today={today} />
+</PageLayout>

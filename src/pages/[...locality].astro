@@ -1,0 +1,66 @@
+---
+// Steder ved behov (~4700 Kartverket-steder uten egen statisk side): /<sted> og /<sted>/fiske (nn: /nn/...,
+// src/pages/nn/[...locality].astro). Sitemap lister dem, men bygget lager dem ikke.
+// De 35 byene og fylkene er statiske ([place].astro tar dem først): Astro kommer hit bare hvis den statiske siden ikke finnes.
+// Hurtigbuffer: deploy/pages/_worker.mjs lagrer ferdig HTML i kanten (Cache API) i én time; nettleseren 5 min.
+import Base from '../layouts/Base.astro';
+import WeatherPage from '../components/WeatherPage.astro';
+import LocalityInfo from '../components/LocalityInfo.astro';
+import FishingPage from '../components/FishingPage.astro';
+import type { Spot } from '../data/places';
+import { fetchLocalityData } from '../lib/data-edge';
+import { cellId } from '../lib/grid-cells';
+import { fishingPlaceOf } from '../lib/fishing-places';
+import { localityLd, pageLd, websiteLd } from '../lib/seo';
+import { dayKey, hhmm, hourly, label, temp } from '../lib/weather';
+import { nowOf } from '../lib/weather-text';
+import { sunDay } from '../lib/sun';
+import { bySlug, placeSlugs, weatherTitle, locative, nearestCity, countyOf, municipalityOf, whereIn } from '../lib/localities';
+import { href, langOf } from '../i18n';
+import { t as tt, SITE } from '../i18n/places';
+
+export const prerender = false;
+
+const parts = (Astro.params.locality ?? '').split('/');
+const v = bySlug.get(parts[0]!);
+const kind = parts.length === 1 ? 'locality' : parts.length === 2 && parts[1] === 'fiske' ? 'fishing' : null;
+if (!v || placeSlugs.has(v.slug) || !kind) return new Response(null, { status: 404 });
+
+const L = langOf(Astro.url);
+const T = tt(L);
+const ctx = (Astro.locals as { cfContext?: { waitUntil(p: Promise<unknown>): void } }).cfContext;
+const waitUntil = ctx ? (p: Promise<unknown>) => ctx.waitUntil(p) : undefined;
+
+// Bygdesiden får egen prognose fra met.no-ruten (src/lib/grid-cells.ts), fiskesiden foreløpig fra den nærmeste av de 35. Begge har allerede HTML
+// (SEO: ellers ~4700 nesten like sider uten innhold); nettleseren tegner på nytt med ferskere data fra samme /data/<src>.json.
+const cv = kind === 'fishing' ? fishingPlaceOf(v) : null;
+const nc = nearestCity(v), near = nc.place;
+const cell = cellId(v.lat, v.lon);
+const d = await fetchLocalityData(cv ? cv.near : cell, waitUntil);
+
+// Tettsted og grend: noindex, men lenker følges (se src/lib/sitemap.ts). Kartverket "by" forblir indeksert.
+// (nn-innpakningen setter headerne selv; her try, for når headere ikke lenger kan endres når siden brukes som komponent.)
+try {
+  if (v.t !== 'by') { Astro.response.headers.set('X-Robots-Tag', 'noindex, follow'); }
+  Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+} catch { /* allerede sendt */ }
+
+const pg = municipalityOf(v), nv = countyOf(v);
+const h = weatherTitle(v, L);
+const t = sunDay(dayKey(new Date()), v.lat, v.lon);
+const title = `${T.vTitle(h, pg ? T.kommune(pg.n) : nv?.n ?? '')}`;
+const where = whereIn(v, L);
+const n = !cv && d ? nowOf(d, new Date(), L) : null;
+const tm = n?.tomorrow ? T.vTomorrow(`${temp(n.tomorrow.min)}…${temp(n.tomorrow.max)}`, n.tomorrow.symbol ? label(n.tomorrow.symbol, L) : '') : '';
+const description = `${n ? `${T.vNow(h, temp(n.hour.temp), n.what)}${tm}${T.vForecast}` : T.vNoData(h)} ${T.isA(v.n, T.typeA[v.t], where)}${t.rise && t.set ? T.sunShort(hhmm(t.rise), hhmm(t.set)) : ''}`;
+const ld = localityLd(v, pg?.n, nv?.n, L);
+const path = href(L, `/${v.slug}`);
+const crumbs: [string, string][] = [[T.steder, href(L, '/steder')], ...(nv ? [[nv.n, href(L, `/${nv.slug}`)] as [string, string]] : []), [v.n, path]];
+const jsonld = [websiteLd(), ld, ...pageLd(path, h, description, crumbs, { '@id': ld['@id'] })];
+// Samme levende landskap som for byene (generelt bilde), rutedata; lister under.
+const place: Spot = { slug: v.slug, name: v.n, loc: locative(v.n), lat: v.lat, lon: v.lon };
+const srcNote = T.srcNote;
+---
+{cv
+  ? <FishingPage cv={cv} hours={d ? hourly(d.hours) : null} />
+  : <Base title={title} description={description} image={`/img/og/${near.slug}-landscape.jpg`} jsonld={jsonld}><WeatherPage place={place} data={d} src={cell} srcNote={srcNote} sunPage={v.t === 'by'} /><LocalityInfo v={v} crumbs={crumbs} /></Base>}

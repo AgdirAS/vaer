@@ -1,0 +1,126 @@
+---
+// Innhold for bygd/grend/by (uten egen side) under det levende landskapet (WeatherPage.astro), under første skjerm:
+// hvor stedet ligger, sol i dag, naboer og andre steder i kommunen. HTML har ikke timevær (det kommer i nettleseren),
+// bare det som ikke endres i løpet av dagen, så siden er samtidig et kart til naboene for søkemotorer og mennesker.
+// I polarnatt / midnattssol er det ingen soloppgang eller solnedgang: da en setning om det, ikke "–".
+import { dayKey, hhmm } from '../lib/weather';
+import { dayText, dur, longer, polar, prevKey, riseText, setText, sunDay } from '../lib/sun';
+import { SOURCE, placeSlugs, dirIdx, dirNames, dirTo, fylkeLoc, neighbours, countyOf, municipalityOf, localities, whereIn, type Locality } from '../lib/localities';
+import { href, langOf } from '../i18n';
+import type { PlaceKind } from '../data/places';
+import Measurements from './Measurements.astro';
+import { t as tt, SITE } from '../i18n/places';
+
+interface Props { v: Locality; crumbs: [string, string][]; kind?: PlaceKind }
+const { v, crumbs, kind } = Astro.props;
+const L = langOf(Astro.url);
+const T = tt(L);
+const today = dayKey(new Date());
+const t = sunDay(today, v.lat, v.lon);
+const y = sunDay(prevKey(today), v.lat, v.lon);
+const pol = polar(t);
+const sunLine = pol === 'night' ? T.sunPolarNight : pol === 'sun' ? T.sunMidnight
+  : t.rise && t.set ? T.sunToday(hhmm(t.rise), hhmm(t.set), dur(t.day), longer(t.day - y.day, L))
+  : t.rise ? T.sunRiseOnly(hhmm(t.rise)) : T.sunSetOnly(hhmm(t.set!));
+// Naboer i kompasset: de 12 nærmeste, opptil 3 i hver av 8 retninger, nærmeste øverst.
+const nb = neighbours(v, 12);
+const byDir = Array.from({ length: 8 }, (_, d) => nb.filter((x) => dirIdx(v, x.v) === d).slice(0, 3));
+// Rutenettceller: NV N NØ / V · Ø / SV S SØ.
+const CELLS = [7, 0, 1, 6, -1, 2, 5, 4, 3];
+const DIRS = dirNames(L);
+const pg = municipalityOf(v), nv = countyOf(v);
+const where = whereIn(v, L);
+const siblings = localities.filter((x) => x.k !== v.k && (pg ? x.muni === v.muni : nv ? x.county === v.county && x.t === 'by' : false));
+const kmTxt = (k: number) => (k < 10 ? k.toFixed(1).replace('.', ',') : String(Math.round(k)));
+const xy = (n: number) => n.toFixed(3).replace('.', ',');
+---
+<section class="vt" aria-labelledby="vt-h">
+  <div class="vt-in">
+    <nav aria-label={T.crumbs} class="vt-crumbs">
+      <a href={href(L, '/')}>{SITE}</a>{crumbs.map(([n, u], i) => <><span aria-hidden="true"> › </span>{i === crumbs.length - 1 ? <span aria-current="page">{n}</span> : <a href={u}>{n}</a>}</>)}
+    </nav>
+    <h2 id="vt-h">{v.n}</h2>
+    <p class="vt-lead">
+      {T.isA(v.n, kind ? T.kindA[kind] : T.typeA[v.t], where)}
+      {' '}{sunLine}
+    </p>
+    <div class="vt-cards">
+      <div><small>{T.cardRise}</small><b>{riseText(t, L)}</b></div>
+      <div><small>{T.cardSet}</small><b>{setText(t, L)}</b></div>
+      <div><small>{T.cardDay}</small><b>{dayText(t, L)}</b></div>
+      <div><small>{T.cardXY}</small><b class="vt-xy">{xy(v.lat)}° {T.compass.n}, {xy(v.lon)}° {T.compass.e}</b></div>
+    </div>
+    <slot />
+    <Measurements lat={v.lat} lon={v.lon} name={v.n} />
+
+    <h3>{T.near}</h3>
+    <div class="vt-rose">
+      {CELLS.map((d) => d < 0 ? (
+        <div class="vt-c vt-c-me" aria-hidden="true"><span class="vt-n">{T.compass.n}</span><b>{v.n}</b><span class="vt-s">{T.compass.s}</span><span class="vt-w">{T.compass.w}</span><span class="vt-e">{T.compass.e}</span></div>
+      ) : (
+        <ul class:list={['vt-c', `vt-d${d}`]} aria-label={DIRS[d]}>
+          {byDir[d]!.map((x) => <li><a href={href(L, `/${x.v.slug}`)} title={`${x.v.n}: ${kmTxt(x.km)} km ${dirTo(v, x.v, L)}`}>{x.v.n}</a> <span>{kmTxt(x.km)} km</span></li>)}
+        </ul>
+      ))}
+    </div>
+
+    {siblings.length > 0 && (
+      <>
+        <h3>{pg ? T.others(pg.n) : T.allIn(fylkeLoc(nv!))}</h3>
+        <ul class="vt-list">
+          {siblings.map((x) => <li><a href={href(L, `/${x.slug}`)} class:list={{ 'vt-city': placeSlugs.has(x.slug) || x.t !== 'grend' }}>{x.n}</a></li>)}
+        </ul>
+      </>
+    )}
+    <p class="vt-more">{nv && <><a href={href(L, `/${nv.slug}`)}>{T.allIn(fylkeLoc(nv))}</a> · </>}<a href={href(L, '/steder')}>{T.allFylker}</a></p>
+    <p class="vt-foot">{T.foot.names}: {SOURCE}. {T.foot.forecast}: <a href="https://www.met.no/" rel="noopener">MET Norway</a> (CC BY 4.0). <a href={href(L, '/om-oss')}>{T.foot.about}</a> · <a href={href(L, '/vilkar')}>{T.foot.terms}</a> · <a href={href(L, '/personvern')}>{T.foot.privacy}</a> · <a href={href(L, '/informasjonskapsler')}>{T.foot.cookies}</a></p>
+  </div>
+</section>
+
+<style>
+  .vt { background: linear-gradient(180deg, rgba(6, 16, 22, 0.96), var(--night) 120px); border-top: 1px solid var(--glass-line); }
+  .vt-in { max-width: 960px; margin: 0 auto; padding: 28px var(--pad) 56px; }
+  .vt-crumbs { font-size: 14px; color: var(--muted); }
+  .vt h2 { font-family: var(--f-head); font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.02em; line-height: 1.05; margin: 14px 0 10px; }
+  .vt h3 { font-family: var(--f-head); font-size: 22px; letter-spacing: -0.01em; margin: 32px 0 10px; }
+  .vt-lead { font-size: 18px; color: var(--muted); max-width: 46em; margin: 0; }
+  .vt-lead b { color: var(--ink); }
+  .vt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 18px 0 0; }
+  .vt-cards div { padding: 14px 16px; border: 1px solid var(--glass-line); border-radius: calc(14px * var(--sq, 1)); background: var(--glass); }
+  .vt-cards small { display: block; color: var(--faint); font-size: 13px; }
+  .vt-cards b { display: block; font-family: var(--f-head); font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .vt-cards .vt-xy { font-size: 17px; }
+  /* Kompass: 3×3, i midten dette stedet; hver celle presses mot sentrum (nord nederst, vest til høyre…). */
+  .vt-rose { display: grid; grid-template-columns: 1fr minmax(120px, auto) 1fr; gap: 10px 18px; max-width: 720px; margin: 6px auto 0; }
+  .vt-c { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+  .vt-c li { line-height: 1.3; overflow-wrap: anywhere; }
+  .vt-c span { color: var(--faint); font-size: 13px; white-space: nowrap; }
+  .vt-d5, .vt-d4, .vt-d3 { justify-content: flex-start; }
+  .vt-d7, .vt-d6, .vt-d5 { align-items: flex-end; text-align: right; }
+  .vt-d0, .vt-d4 { align-items: center; text-align: center; }
+  .vt-d1, .vt-d2, .vt-d3 { align-items: flex-start; text-align: left; }
+  .vt-d6, .vt-d2 { justify-content: center; }
+  /* I øverste rad vokser listen oppover, slik at nærmeste sted er nærmest sentrum. */
+  .vt-d7, .vt-d0, .vt-d1 { flex-direction: column-reverse; justify-content: flex-start; }
+  .vt-c-me { position: relative; align-items: center; justify-content: center; min-height: 112px; padding: 28px 30px; border: 1px solid var(--glass-line); border-radius: 50%; corner-shape: round; background: var(--glass); text-align: center; }
+  .vt-c-me b { font-family: var(--f-head); font-size: 17px; line-height: 1.15; }
+  .vt-c-me > span { position: absolute; font-size: 11px; font-weight: 700; color: var(--faint); }
+  .vt-n { top: 7px; left: 50%; transform: translateX(-50%); color: var(--accent) !important; }
+  .vt-s { bottom: 7px; left: 50%; transform: translateX(-50%); }
+  .vt-w { left: 10px; top: 50%; transform: translateY(-50%); }
+  .vt-e { right: 10px; top: 50%; transform: translateY(-50%); }
+  @media (max-width: 560px) {
+    .vt-rose { grid-template-columns: 1fr minmax(92px, auto) 1fr; gap: 8px 10px; }
+    .vt-c { font-size: 14px; }
+    .vt-c span { font-size: 12px; }
+    .vt-c-me { min-height: 92px; padding: 22px 16px; }
+    .vt-c-me b { font-size: 15px; }
+  }
+  .vt-list { columns: 4 150px; padding: 0; margin: 0; list-style: none; }
+  .vt-list li { padding: 3px 0; }
+  .vt-list a:not(.vt-city) { color: var(--muted); }
+  .vt-city { font-weight: 600; }
+  .vt-more { margin: 24px 0 0; }
+  .vt-foot { margin: 36px 0 0; padding-top: 16px; border-top: 1px solid var(--glass-line); font-size: 13px; color: var(--faint); }
+  @media (max-width: 560px) { .vt-cards { grid-template-columns: 1fr 1fr; } .vt-cards b { font-size: 22px; } }
+</style>

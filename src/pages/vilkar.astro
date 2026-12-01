@@ -1,0 +1,64 @@
+---
+// Vilkår for bruk. nn: src/pages/nn/vilkar.astro.
+import Legal from '../components/Legal.astro';
+import { CONTACT_EMAIL as mail, SELSKAP as s } from '../lib/contact';
+import { href, langOf, tx } from '../i18n';
+
+const L = langOf(Astro.url);
+const h = (p: string) => href(L, p);
+---
+<Legal
+  title="Vilkår for bruk"
+  lead={tx(L, 'Kort sagt: vaer.agdir.no er gratis, værvarselet kommer fra Meteorologisk institutt, og et varsel er et varsel, ikke et løfte.', 'Kort sagt: vaer.agdir.no er gratis, vêrmeldinga kjem frå Meteorologisk institutt, og ei vêrmelding er ei melding, ikkje ein lovnad.')}
+  description={tx(L, 'Vilkår for bruk av vaer.agdir.no: tjenesten, kilden til værvarselet, opphavsrett og ansvar.', 'Vilkår for bruk av vaer.agdir.no: tenesta, kjelda til vêrmeldinga, opphavsrett og ansvar.')}
+  updated="1. desember 2026">
+  {L === 'nn' ? <>
+    <h2 id="kven">1. Kven vi er</h2>
+    <p>vaer.agdir.no blir driven av {s.navn}, org.nr. {s.orgnr}, {s.adresse}. Vidare kalla «vi». Kontakt: <a href={`mailto:${mail}`}>{mail}</a>.</p>
+    <p>Når du brukar vaer.agdir.no, godtek du desse vilkåra.</p>
+
+    <h2 id="tenesta">2. Tenesta</h2>
+    <p>vaer.agdir.no viser vêret på stader i Noreg som eit landskap: vêret no, vêrmelding for dei neste 48 timane og dagane framover, soloppgang, solnedgang, månefasar, fiskekalender og klima. Tenesta er gratis og kan brukast utan konto.</p>
+    <p>Vi kan endre, utvide eller stanse sida mellombels. Vi garanterer ikkje at ho alltid er tilgjengeleg.</p>
+
+    <h2 id="melding">3. Vêrmelding og utrekningar</h2>
+    <p>Vêrmeldinga kjem frå Meteorologisk institutt (<a href="https://www.met.no/" rel="noopener">MET Norway</a>) under lisensane <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> og <a href="https://data.norge.no/nlod/no/2.0" rel="noopener">NLOD 2.0</a>; vi hentar ho jamleg. Stadnamn og koordinatar kjem frå <a href="https://www.kartverket.no/" rel="noopener">Kartverket</a> (CC BY 4.0), klimatal frå <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> (ERA5-reanalyse, CC BY 4.0). Sol- og månetider reknar vi ut sjølve etter koordinatane.</p>
+    <p>Ei vêrmelding er ei melding: vêret kan bli annleis, og data kan vere forelda eller feil. Landskapet er ein kunstnarleg illustrasjon, ikkje eit bilete frå eit kamera. Når tryggleiken din er avhengig av vêret (på sjøen, på isen, på fjellet, i lufta, ved farevarsel), bruk dei offisielle meldingane og farevarsla på <a href="https://www.yr.no/" rel="noopener">yr.no</a>, <a href="https://www.met.no/" rel="noopener">met.no</a> og <a href="https://www.varsom.no/" rel="noopener">varsom.no</a>. Fiskereglane på sida er ei forenkla oversikt; det er dei gjeldande forskriftene som gjeld.</p>
+
+    <h2 id="opphavsrett">4. Opphavsrett</h2>
+    <p>Utforminga av sida, landskapa, bileta og tekstane høyrer til oss. Lenkjer til vaer.agdir.no eller ei av sidene er velkomne. Kopiering av innhald eller bilete og automatisk innsamling av data i stort omfang krev skriftleg løyve frå oss. Vêrdata kan du hente direkte frå MET Norway etter deira vilkår.</p>
+
+    <h2 id="forbode">5. Kva som ikkje er lov</h2>
+    <p>Å forstyrre drifta av sida, omgå tryggingstiltak eller samle inn innhald med robotar i stort omfang.</p>
+
+    <h2 id="ansvar">6. Ansvar</h2>
+    <p>Sida blir levert slik ho er. Vi er ikkje ansvarlege for tap som kjem av at nokon har stolt på vêrmeldinga eller utrekningane. Avgrensinga gjeld ikkje der ansvar ikkje kan avgrensast etter lova, og ho avgrensar ikkje rettane dine som forbrukar.</p>
+
+    <h2 id="endringar">7. Endringar og lovval</h2>
+    <p>Vi kan endre vilkåra; den nye versjonen gjeld frå han blir publisert på denne sida. Norsk rett gjeld. Usemje prøver vi først å løyse i minnelege samtalar; elles blir ho avgjord av dei ordinære domstolane med Agder tingrett som verneting, så langt anna ikkje følgjer av ufråvikeleg lov. Er du forbrukar, beheld du rettane dine etter forbrukarlovgivinga, og du kan òg vende deg til <a href="https://www.forbrukertilsynet.no/" rel="noopener">Forbrukartilsynet</a> eller <a href="https://www.forbrukerradet.no/" rel="noopener">Forbrukarrådet</a>. Om personopplysningar: sjå <a href={h('/personvern')}>personvernerklæringa</a> og <a href={h('/informasjonskapsler')}>informasjonskapslar</a>.</p>
+  </> : <>
+    <h2 id="hvem">1. Hvem vi er</h2>
+    <p>vaer.agdir.no drives av {s.navn}, org.nr. {s.orgnr}, {s.adresse}. Heretter kalt «vi». Kontakt: <a href={`mailto:${mail}`}>{mail}</a>.</p>
+    <p>Når du bruker vaer.agdir.no, godtar du disse vilkårene.</p>
+
+    <h2 id="tjenesten">2. Tjenesten</h2>
+    <p>vaer.agdir.no viser været på steder i Norge som et landskap: været nå, varsel for de neste 48 timene og dagene fremover, soloppgang, solnedgang, månefaser, fiskekalender og klima. Tjenesten er gratis og kan brukes uten konto.</p>
+    <p>Vi kan endre, utvide eller midlertidig stanse siden. Vi garanterer ikke at den alltid er tilgjengelig.</p>
+
+    <h2 id="varsel">3. Værvarsel og beregninger</h2>
+    <p>Værvarselet kommer fra Meteorologisk institutt (<a href="https://www.met.no/" rel="noopener">MET Norway</a>) under lisensene <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> og <a href="https://data.norge.no/nlod/no/2.0" rel="noopener">NLOD 2.0</a>; vi henter det jevnlig. Stedsnavn og koordinater kommer fra <a href="https://www.kartverket.no/" rel="noopener">Kartverket</a> (CC BY 4.0), klimatall fra <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> (ERA5-reanalyse, CC BY 4.0). Sol- og månetider beregner vi selv etter koordinatene.</p>
+    <p>Et varsel er et varsel: været kan bli annerledes, og data kan være utdaterte eller feil. Landskapet er en kunstnerisk illustrasjon, ikke et bilde fra et kamera. Når sikkerheten din avhenger av været (på sjøen, på isen, på fjellet, i luften, ved farevarsel), bruk de offisielle varslene og farevarslene på <a href="https://www.yr.no/" rel="noopener">yr.no</a>, <a href="https://www.met.no/" rel="noopener">met.no</a> og <a href="https://www.varsom.no/" rel="noopener">varsom.no</a>. Fiskereglene på siden er en forenklet oversikt; det er de gjeldende forskriftene som gjelder.</p>
+
+    <h2 id="opphavsrett">4. Opphavsrett</h2>
+    <p>Utformingen av siden, landskapene, bildene og tekstene tilhører oss. Lenker til vaer.agdir.no eller en av sidene er velkomne. Kopiering av innhold eller bilder og automatisk innsamling av data i stort omfang krever skriftlig tillatelse fra oss. Værdata kan du hente direkte fra MET Norway etter deres vilkår.</p>
+
+    <h2 id="forbudt">5. Hva som ikke er tillatt</h2>
+    <p>Å forstyrre driften av siden, omgå sikkerhetstiltak eller samle inn innhold med roboter i stort omfang.</p>
+
+    <h2 id="ansvar">6. Ansvar</h2>
+    <p>Siden leveres som den er. Vi er ikke ansvarlige for tap som oppstår fordi noen har stolt på værvarselet eller beregningene. Begrensningen gjelder ikke der ansvar ikke kan begrenses etter loven, og den begrenser ikke dine rettigheter som forbruker.</p>
+
+    <h2 id="endringer">7. Endringer og lovvalg</h2>
+    <p>Vi kan endre vilkårene; den nye versjonen gjelder fra den publiseres på denne siden. Norsk rett gjelder. Uenighet forsøker vi først å løse i minnelighet; ellers avgjøres den av de ordinære domstolene med Agder tingrett som verneting, så langt ikke annet følger av ufravikelig lov. Er du forbruker, beholder du dine rettigheter etter forbrukerlovgivningen, og du kan også henvende deg til <a href="https://www.forbrukertilsynet.no/" rel="noopener">Forbrukertilsynet</a> eller <a href="https://www.forbrukerradet.no/" rel="noopener">Forbrukerrådet</a>. Om personopplysninger: se <a href={h('/personvern')}>personvernerklæringen</a> og <a href={h('/informasjonskapsler')}>informasjonskapsler</a>.</p>
+  </>}
+</Legal>

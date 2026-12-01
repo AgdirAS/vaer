@@ -1,0 +1,7 @@
+---
+// "Et produkt fra Agdir": lenke til eieren nederst på alle sider (PageLayout-bunntekst, kredittraden på forsiden og bysiden).
+import { langOf } from '../i18n';
+import { t } from '../i18n/common';
+const L = langOf(Astro.url);
+---
+<span class="agdir">{t(L).madeBy} <a href="https://agdir.no/" rel="noopener">Agdir</a></span>

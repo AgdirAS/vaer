@@ -1,0 +1,78 @@
+---
+// Informasjonskapsler (ekomloven § 3-15, gjelder fra 1.1.2025; tidligere § 2-7b): ingen egne informasjonskapsler; localStorage kun
+// vaer-wear (klesråd åpnet/lukket), vaer-recent (sist søkte steder) og vaer-install (Install.astro), sessionStorage
+// vaer-session; Cloudflare kan sette __cf_bm. Språkvalget lagres ikke (bare lenker). nn: src/pages/nn/informasjonskapsler.astro.
+import Legal from '../components/Legal.astro';
+import { CONTACT_EMAIL as mail } from '../lib/contact';
+import { href, langOf, tx } from '../i18n';
+
+const L = langOf(Astro.url);
+const h = (p: string) => href(L, p);
+---
+<Legal
+  title={tx(L, 'Informasjonskapsler', 'Informasjonskapslar')}
+  lead={tx(L, 'vaer.agdir.no bruker ikke informasjonskapsler, analyse eller reklame. I nettleseren husker vi bare noen av valgene dine, og ingenting av det sendes til en server, derfor er det ikke noe samtykkebanner.', 'vaer.agdir.no brukar ikkje informasjonskapslar, analyse eller reklame. I nettlesaren hugsar vi berre nokre av vala dine, og ingenting av det blir sendt til ein tenar, difor er det ikkje noko samtykkebanner.')}
+  description={tx(L, 'Informasjonskapsler på vaer.agdir.no: ingen informasjonskapsler, analyse eller reklame; i nettleseren bare noen av valgene dine.', 'Informasjonskapslar på vaer.agdir.no: ingen informasjonskapslar, analyse eller reklame; i nettlesaren berre nokre av vala dine.')}
+  updated="1. desember 2026">
+  {L === 'nn' ? <>
+    <h2 id="kva">1. Kva er informasjonskapslar</h2>
+    <p>Informasjonskapslar (cookies) er små tekstfiler som ei nettside lagrar i nettlesaren din. Lokal lagring i nettlesaren (localStorage og sessionStorage) fungerer på liknande vis. Etter <a href="https://lovdata.no/lov/2024-12-13-76/§3-15" rel="noopener">ekomloven § 3-15</a> krev slik lagring samtykke, med mindre ho er strengt naudsynt for å levere ei teneste du sjølv har bede om.</p>
+
+    <h2 id="vare">2. Det vi lagrar</h2>
+    <p>Vi set ingen informasjonskapslar. I den lokale lagringa i nettlesaren lagrar vi berre dette:</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Namn</th><th>Føremål</th><th>Kor lenge</th></tr></thead>
+      <tbody>
+        <tr><td><code>vaer-wear</code></td><td>Hugsar om du let klesrådet stå ope eller lukka. Verdien er berre <code>open</code> eller <code>closed</code> og blir ikkje send til nokon tenar.</td><td>Til du slettar ho i nettlesaren</td></tr>
+        <tr><td><code>vaer-recent</code></td><td>Dei siste stadene du har valt i søket (inntil seks: namn og adresse, til dømes <code>/oslo</code>), så dei er lette å finne att. Kvar av dei kan slettast med krossen. Blir ikkje send til nokon tenar.</td><td>Til du slettar med krossen eller i nettlesaren</td></tr>
+        <tr><td><code>vaer-install</code></td><td>Berre på mobil: kor mange gonger du har opna sida (eit tal), og om du svara «Nei» eller «Minn meg på seinare» på spørsmålet om å leggje sida til på heimeskjermen (då òg datoen for påminninga). Spørsmålet kjem berre ved andre eller tredje besøk og masar ikkje meir. Blir ikkje send til nokon tenar.</td><td>Til du slettar ho i nettlesaren</td></tr>
+        <tr><td><code>vaer-session</code></td><td>Eit merke i øktlagringa (sessionStorage), så sideskift under same besøk ikkje blir talde som nye besøk.</td><td>Til du lukkar fana</td></tr>
+      </tbody>
+    </table></div>
+    <p>Dette er naudsynt for at sida skal gjere det du sjølv har valt, så vi spør ikkje om samtykke. Vi brukar ikkje informasjonskapslar for analyse, reklame eller sosiale medium. Valet mellom bokmål og nynorsk blir ikkje lagra: det er berre lenkjer.</p>
+
+    <h2 id="cloudflare">3. Cloudflare</h2>
+    <p>Sida blir levert av Cloudflare. Viss Cloudflare meiner at ein førespurnad ser mistenkjeleg ut, kan det setje ein naudsynt informasjonskapsel for å verne mot skadelege robotar:</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Namn</th><th>Føremål</th><th>Kor lenge</th></tr></thead>
+      <tbody><tr><td><code>__cf_bm</code></td><td>Cloudflare sitt vern mot skadelege robotar. Sporar deg ikkje og blir ikkje brukt til reklame.</td><td>30 minutt</td></tr></tbody>
+    </table></div>
+    <p>Han er naudsynt for tryggleiken til sida, så vi spør ikkje om samtykke til han.</p>
+
+    <h2 id="posisjon">4. Posisjon</h2>
+    <p>Trykkjer du «næraste stad», spør nettlesaren om løyve til å finne posisjonen din. Næraste stad blir rekna ut i nettlesaren; koordinatane blir ikkje sende nokon stad og ikkje lagra. Løyvet kan du trekkje tilbake i innstillingane til nettlesaren.</p>
+
+    <h2 id="blokkere">5. Slik blokkerer du</h2>
+    <p>Du kan blokkere eller slette informasjonskapslar og lokal lagring i innstillingane til nettlesaren; vaer.agdir.no verkar likevel. Spørsmål: <a href={`mailto:${mail}`}>{mail}</a>. Meir om personopplysningar: <a href={h('/personvern')}>personvernerklæringa</a>.</p>
+  </> : <>
+    <h2 id="hva">1. Hva er informasjonskapsler</h2>
+    <p>Informasjonskapsler (cookies) er små tekstfiler som en nettside lagrer i nettleseren din. Lokal lagring i nettleseren (localStorage og sessionStorage) fungerer på lignende måte. Etter <a href="https://lovdata.no/lov/2024-12-13-76/§3-15" rel="noopener">ekomloven § 3-15</a> krever slik lagring samtykke, med mindre den er strengt nødvendig for å levere en tjeneste du selv har bedt om.</p>
+
+    <h2 id="vare">2. Det vi lagrer</h2>
+    <p>Vi setter ingen informasjonskapsler. I den lokale lagringen i nettleseren lagrer vi bare dette:</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Navn</th><th>Formål</th><th>Hvor lenge</th></tr></thead>
+      <tbody>
+        <tr><td><code>vaer-wear</code></td><td>Husker om du lot klesrådet stå åpent eller lukket. Verdien er bare <code>open</code> eller <code>closed</code> og sendes ikke til noen server.</td><td>Til du sletter den i nettleseren</td></tr>
+        <tr><td><code>vaer-recent</code></td><td>De siste stedene du har valgt i søket (inntil seks: navn og adresse, for eksempel <code>/oslo</code>), så de er lette å finne igjen. Hver av dem kan slettes med krysset. Sendes ikke til noen server.</td><td>Til du sletter med krysset eller i nettleseren</td></tr>
+        <tr><td><code>vaer-install</code></td><td>Bare på mobil: hvor mange ganger du har åpnet siden (et tall), og om du svarte «Nei» eller «Minn meg på senere» på spørsmålet om å legge siden til på hjemskjermen (da også datoen for påminnelsen). Spørsmålet kommer bare ved andre eller tredje besøk og maser ikke mer. Sendes ikke til noen server.</td><td>Til du sletter den i nettleseren</td></tr>
+        <tr><td><code>vaer-session</code></td><td>Et merke i øktlagringen (sessionStorage), slik at sideskift under samme besøk ikke telles som nye besøk.</td><td>Til du lukker fanen</td></tr>
+      </tbody>
+    </table></div>
+    <p>Dette er nødvendig for at siden skal gjøre det du selv har valgt, så vi ber ikke om samtykke. Vi bruker ikke informasjonskapsler for analyse, reklame eller sosiale medier. Valget mellom bokmål og nynorsk lagres ikke: det er bare lenker.</p>
+
+    <h2 id="cloudflare">3. Cloudflare</h2>
+    <p>Siden leveres av Cloudflare. Hvis Cloudflare mener at en forespørsel ser mistenkelig ut, kan det sette en nødvendig informasjonskapsel for å beskytte mot skadelige roboter:</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Navn</th><th>Formål</th><th>Hvor lenge</th></tr></thead>
+      <tbody><tr><td><code>__cf_bm</code></td><td>Cloudflares beskyttelse mot skadelige roboter. Sporer deg ikke og brukes ikke til reklame.</td><td>30 minutter</td></tr></tbody>
+    </table></div>
+    <p>Den er nødvendig for sidens sikkerhet, så vi ber ikke om samtykke til den.</p>
+
+    <h2 id="posisjon">4. Posisjon</h2>
+    <p>Trykker du «nærmeste sted», spør nettleseren om tillatelse til å finne posisjonen din. Nærmeste sted beregnes i nettleseren; koordinatene sendes ikke noe sted og lagres ikke. Tillatelsen kan du trekke tilbake i nettleserens innstillinger.</p>
+
+    <h2 id="blokkere">5. Slik blokkerer du</h2>
+    <p>Du kan blokkere eller slette informasjonskapsler og lokal lagring i nettleserens innstillinger; vaer.agdir.no virker likevel. Spørsmål: <a href={`mailto:${mail}`}>{mail}</a>. Mer om personopplysninger: <a href={h('/personvern')}>personvernerklæringen</a>.</p>
+  </>}
+</Legal>

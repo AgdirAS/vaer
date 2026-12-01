@@ -1,0 +1,42 @@
+---
+// /<sted>/fiske/<år>: utskrivbar fiskekalender for hele året (dette og neste) etter måne og sol (de nærmeste
+// 10 dagene også etter vær), med QR-kode til /<sted>/fiske. For de store byene bygger serveren rutenettet, for bygder nettleseren
+// ut fra koordinater: /fiske/kalender (src/components/FishingCalendar.astro). Ved utskrift: hvit bakgrunn, to måneder per rad.
+import QR from 'qrcode';
+import PageLayout from '../../../layouts/PageLayout.astro';
+import { places } from '../../../data/places';
+import { hourly } from '../../../lib/weather';
+import { cityData } from '../../../lib/data-fs';
+import FishingCalendar from '../../../components/FishingCalendar.astro';
+import { firstMonth, fishCalendarHtml } from '../../../lib/fish-calendar';
+import { pageLd, placeLd, websiteLd } from '../../../lib/seo';
+import { fishingPlaces, type FishingPlace } from '../../../lib/fishing-places';
+import { href, langOf } from '../../../i18n';
+import { todayOslo, t as tf } from '../../../i18n/fishing';
+
+export function getStaticPaths() {
+  const y = Number(todayOslo().slice(0, 4));
+  return fishingPlaces().filter((c) => c.city).flatMap((cv) => [y, y + 1].map((yr) => ({ params: { place: cv.slug, year: String(yr) }, props: { cv, year: yr } })));
+}
+interface Props { cv: FishingPlace; year: number }
+const { cv, year } = Astro.props;
+const L = langOf(Astro.url), K = tf(L).kal;
+const { lat, lon } = cv;
+const today = todayOslo();
+const url = `https://vaer.agdir.no${href(L, `/${cv.slug}/fiske`)}`;
+const qr = await QR.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } });
+// For byer er rutenettet allerede HTML; for bygder tegner nettleseren det (vær fra nærmeste bys data).
+const data = cityData(cv.slug);
+const grid = fishCalendarHtml({ year, lat, lon, slug: cv.slug, today, hours: data ? hourly(data.hours) : null, L });
+const m0 = firstMonth(year, today);
+
+const title = K.yTitle(year, cv.loc);
+const description = K.yDesc(year, cv.loc);
+const path = href(L, `/${cv.slug}/fiske/${year}`);
+const crumbs: [string, string][] = [[cv.name, href(L, `/${cv.slug}`)], [K.crumbFiske, href(L, `/${cv.slug}/fiske`)], [String(year), path]];
+const ld = cv.city ? placeLd(places.find((p) => p.slug === cv.slug)!, L) : null;
+const jsonld = [websiteLd(), ...(ld ? [ld] : []), ...pageLd(path, K.yName(year, cv.loc), description, crumbs, ld ? { '@id': ld['@id'] } : undefined)];
+---
+<PageLayout title={title} description={description} image={`/img/og/${cv.near}-landscape.jpg`} jsonld={jsonld} crumbs={crumbs} share={{ slug: path.slice(1), name: cv.name, text: K.yName(year, cv.loc) }}>
+  <FishingCalendar cv={cv} year={year} grid={grid} qr={qr} today={today} m0={m0} />
+</PageLayout>

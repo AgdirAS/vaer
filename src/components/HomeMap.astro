@@ -1,0 +1,280 @@
+---
+// Forside: enkelt og rolig. På datamaskin tekst i venstre kolonne (logo med sol- og månemenyer, været i ord for hele
+// Norge og 5 landsdeler, fiske, klima), langt kart til høyre (Norge er langt og smalt). På telefon
+// kartet under teksten. Kart med farget relieff, uten landskap og glidebryter. Data: /data/summary.json (lagt inn som HTML i bygg, oppdatert i nettleser).
+import { existsSync, readFileSync } from 'node:fs';
+import NorwayMap from './NorwayMap.astro';
+import Agdir from './Agdir.astro';
+import Search from './Search.astro';
+import Header from './Header.astro';
+import Share from './Share.astro';
+import LanguageSwitch from './LanguageSwitch.astro';
+import { weatherSummary, weatherSummaryHtml } from '../lib/summary';
+import type { Summary } from '../lib/weather';
+import { dayFacts } from '../lib/facts';
+import { version } from '../lib/version';
+import { places } from '../data/places';
+import { BOX } from '../data/map-projection';
+import { cityData } from '../lib/data-fs';
+import { dayKey, hourly, TZ } from '../lib/weather';
+import { fishDay, fishIcons, fishSummary } from '../lib/fishing';
+import { fmtR, metric, ranking } from '../lib/climate';
+import { href, INTL, langOf } from '../i18n';
+import { t } from '../i18n/home';
+
+const L = langOf(Astro.url);
+const T = t(L);
+const OSLO = places.find((p) => p.slug === 'oslo')!;
+
+let summary: Summary | null = null;
+try {
+  const f = '.data/summary.json';
+  if (existsSync(f)) {
+    const d = JSON.parse(readFileSync(f, 'utf8')) as Summary;
+    if (Date.now() - new Date(d.fetched).valueOf() < 6 * 3600e3) summary = d;
+  }
+} catch {}
+const k = summary ? weatherSummary(summary, L) : null;
+const f = dayFacts(new Date(), OSLO.lat, OSLO.lon, L);
+// Klimaekstremer med lenker til /klima-sidene (dataene endres ikke, bygg). Hvis indikatoren mangler, utgår raden.
+const klim = ([['januar-temperatur', T.climate.mildest, 0], ['januar-temperatur', T.climate.coldest, -1], ['termisk-vinter', T.climate.longest, 0], ['sno', T.climate.snowiest, 0], ['vind', T.climate.windiest, 0]] as const)
+  .flatMap(([slug, n, i]) => { const r = metric(slug, L); const x = r && ranking(r).at(i); return r && x ? [{ href: href(L, `/klima/${slug}`), n, city: x.name, v: `${fmtR(r, x.v)} ${r.u}`.trim() }] : []; });
+// Fiske i én setning (bygg, hver time): hvor det blir best fiske i dag og i morgen (fredning vises ikke: hummer/uer er fredet nesten hele året, raden ville alltid vært der).
+const fishToday = dayKey(new Date());
+const fishTomorrow = new Date(Date.parse(`${fishToday}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+const fishRows = places.map((p) => {
+  const d = cityData(p.slug), hs = d ? hourly(d.hours) : null;
+  return { slug: p.slug, name: p.name, loc: p.loc, today: fishDay(fishToday, p.lat, p.lon, hs, L), tomorrow: fishDay(fishTomorrow, p.lat, p.lon, hs, L) };
+});
+const osloFish = fishRows.find((r) => r.slug === 'oslo')!;
+const fishText = fishSummary(fishRows, osloFish, new Date(), L);
+// For fiskemenyen: 5 beste steder i dag og i morgen (etter uavrundet vurdering), hovedperioder i Oslo.
+const topOf = (pick: (r: (typeof fishRows)[number]) => ReturnType<typeof fishDay>) => [...fishRows].sort((a, b) => pick(b).raw - pick(a).raw).slice(0, 5).map((r) => ({ slug: r.slug, name: r.name, f: pick(r) }));
+const fishTop = topOf((r) => r.today), fishTopTm = topOf((r) => r.tomorrow);
+const fishHm = (d: Date) => d.toLocaleTimeString(INTL[L], { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+const fishPer = (f: ReturnType<typeof fishDay>) => f.periods.filter((x) => x.kind === 'major').map((x) => `${fishHm(x.start)}–${fishHm(x.end)}`).join(', ');
+---
+<main class="kt" data-home style={`--ar: ${(BOX.w / BOX.h).toFixed(4)}`}>
+  <!-- Topp og overskrift akkurat som på byens side (WeatherPage.astro .lk-top, .lk-now): "i Norge" i overskriften åpner stedsvalget. -->
+  <header class="kt-top">
+    <div class="kt-brand"><Header home /></div>
+    <div class="kt-acts">
+      <details class="kt-fdd" data-fdd>
+        <summary class="glass press" aria-label={T.fishAria}>
+          <svg viewBox="0 0 24 14" width="26" height="15" aria-hidden="true"><path d="M2 7c3.5-4.5 9-6 14-3l5-3v12l-5-3c-5 3-10.5 1.5-14-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="6.3" r="1.1" fill="currentColor"/></svg>
+          <span>{T.fishBtn}</span>
+        </summary>
+        <div class="kt-fpop">
+          <p class="kt-fh">{T.fishBestToday}</p>
+          <ol>{fishTop.map((x) => <li><a href={href(L, `/${x.slug}/fiske`)}>{x.name}</a><span set:html={fishIcons(x.f.score, 8)} /></li>)}</ol>
+          <p class="kt-fh">{T.fishBestTomorrow}</p>
+          <ol>{fishTopTm.map((x) => <li><a href={href(L, `/${x.slug}/fiske`)}>{x.name}</a><span set:html={fishIcons(x.f.score, 8)} /></li>)}</ol>
+          <p class="kt-fh">{T.fishPeriods(OSLO.loc)}</p>
+          <p>{T.today} {fishPer(osloFish.today) || '–'}<br />{T.tomorrow} {fishPer(osloFish.tomorrow) || '–'}</p>
+          <a class="kt-fall" href={href(L, '/fiske')}>{T.fishAll}</a>
+        </div>
+      </details>
+      <Share slug="" name={T.shareName} label={T.share} />
+      <LanguageSwitch short />
+    </div>
+  </header>
+
+  <div class="kt-main">
+    <section class="kt-now">
+      <h1 class="kt-h"><span class="kt-h-pre">{T.hPre}</span> <button type="button" class="kt-h-city" data-open-search aria-haspopup="dialog" aria-label={T.hCityAria}>{T.hCity}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="mk-hint" aria-hidden="true">{T.searchHint}</span></button></h1>
+      <p class="kt-date"><span data-f="date">{f.date}</span></p>
+    </section>
+
+    <section class="kt-wx" aria-labelledby="kt-wx-h">
+      <h2 id="kt-wx-h" class="vh">{T.wxH}</h2>
+      <div class="kv" data-k set:html={k ? weatherSummaryHtml(k) : `<p class="kv-h">${T.loading}</p>`} />
+    </section>
+
+    <p class="kt-fish"><a href={href(L, '/fiske')}><svg viewBox="0 0 24 14" width="24" height="14" aria-hidden="true"><path d="M2 7c3.5-4.5 9-6 14-3l5-3v12l-5-3c-5 3-10.5 1.5-14-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="6.3" r="1.1" fill="currentColor"/></svg><b>{T.fishTitle}</b></a> {fishText} <a class="kt-fmore" href={href(L, '/fiske')}>{T.readMore}</a></p>
+
+    {klim.length > 0 && <aside class="kt-klim glass" aria-labelledby="kt-klim-h">
+      <h2 id="kt-klim-h"><a href={href(L, '/klima')}>{T.climateH}</a></h2>
+      <ul>{klim.map((x) => <li><a href={x.href}>{x.n}</a><span>{x.city} · {x.v}</span></li>)}</ul>
+      <a class="kt-klim-all" href={href(L, '/klima')}>{T.climateAll}</a>
+    </aside>}
+  </div>
+
+  <div class="kt-map"><NorwayMap explore relief /></div>
+
+  <p class="kt-credit">{T.version} {version()} · {T.forecast} <a href="https://www.met.no/" rel="noopener">MET Norway</a> (CC BY 4.0) · {T.eclipses} <a href="https://eclipse.gsfc.nasa.gov/LEdecade/LEdecade2021.html" rel="noopener">NASA</a> · {T.relief} <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>, <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" rel="noopener">Terrain Tiles</a> · {T.tapHint} · <a href={href(L, '/om-oss')}>{T.about}</a> · <a href={href(L, '/personvern')}>{T.privacy}</a> · <Agdir /></p>
+  <Search />
+</main>
+
+<script>
+  // Fiskemenyen lukkes ved klikk utenfor eller Esc.
+  { const fdd = document.querySelector<HTMLDetailsElement>('[data-fdd]')!;
+    document.addEventListener('click', (e) => { if (fdd.open && !fdd.contains(e.target as Node)) fdd.open = false; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fdd.open = false; }); }
+  import { paintMap } from '../lib/map-pins';
+  import { weatherSummary, weatherSummaryHtml } from '../lib/summary';
+  import { dayFacts } from '../lib/facts';
+  import type { Summary } from '../lib/weather';
+  import { placeBySlug } from '../data/places';
+  import { langOf } from '../i18n';
+  import { t } from '../i18n/home';
+
+  const L = langOf(location);
+  const oslo = placeBySlug('oslo')!;
+  const root = document.querySelector<HTMLElement>('[data-home]')!;
+  const $ = (s: string) => root.querySelector<HTMLElement>(s)!;
+  const map = $('[data-nomap]');
+
+  // Datoen endres per dag (HTML kan være fra i går i hurtigbufferen): regnes om i nettleser.
+  const showFacts = () => { $('[data-f="date"]').textContent = dayFacts(new Date(), oslo.lat, oslo.lon, L).date; };
+
+  // Landsdeler sammenfoldet; tilstanden lagres på containeren, fordi innholdet tegnes på nytt hvert minutt.
+  const kv = $('[data-k]');
+  const syncMore = () => kv.querySelector('[data-more]')?.setAttribute('aria-expanded', String(kv.classList.contains('kv-open')));
+  kv.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-more]')) { kv.classList.toggle('kv-open'); syncMore(); } });
+
+  let data: Summary | null = null;
+  const show = () => {
+    if (!data) return;
+    const i = Math.max(0, Math.min(data.places[0]!.t.length - 1, Math.floor((Date.now() - new Date(data.start).valueOf()) / 3600e3)));
+    paintMap(map, data.places.map((p) => ({ slug: p.slug, t: p.t[i] ?? null, s: p.s[i] ?? null })), { heat: false, above: true });
+    const k = weatherSummary(data, L);
+    if (k) { kv.innerHTML = weatherSummaryHtml(k); syncMore(); }
+  };
+  const load = () => fetch('/data/summary.json', { cache: 'no-cache' })
+    .then((r) => (r.ok ? (r.json() as Promise<Summary>) : Promise.reject(r.status)))
+    .then((d) => { data = d; show(); })
+    .catch(() => { if (!data) kv.textContent = t(L).noData; });
+
+  showFacts();
+  load();
+  // Hvert minutt: ny time i kart og tekst, dato etter midnatt; hvert 15. min ferske data.
+  setInterval(() => { showFacts(); show(); }, 60e3);
+  setInterval(load, 15 * 60e3);
+</script>
+
+<style>
+  /* På telefon én kolonne (topp, tekst, kart, bunn); på datamaskin tekst til venstre, kart til høyre i full høyde. */
+  .kt { --top: max(14px, env(safe-area-inset-top)); --bot: max(16px, env(safe-area-inset-bottom)); min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; grid-template-areas: 'top' 'main' 'map' 'foot'; padding: var(--top) var(--pad) var(--bot); }
+  .kt-top { grid-area: top; }
+  .kt-main { grid-area: main; min-width: 0; }
+  .kt-map { grid-area: map; }
+  .kt-credit { grid-area: foot; }
+  @media (min-width: 900px) {
+    /* Kartbredde: akkurat så stor at hele kartet får plass i skjermhøyden, men ikke mer enn 54 % av bredden. */
+    .kt { --mapw: min(54vw, calc((100svh - var(--top) - var(--bot)) * var(--ar))); grid-template-columns: minmax(0, 1fr) var(--mapw); grid-template-rows: auto auto 1fr; grid-template-areas: 'top map' 'main map' 'foot map'; column-gap: clamp(24px, 3.5vw, 56px); }
+    .kt-map { position: sticky; top: var(--top); align-self: start; width: var(--mapw); margin: 0; }
+    .kt-main { max-width: 760px; }
+  }
+  .kt-top { margin-top: clamp(4px, 3vh, 36px); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .kt-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .kt-acts { display: flex; align-items: center; gap: 8px; }
+  /* Fiskemeny (som knappen Fisk på byens side): oppsprettliste med de beste stedene i dag og i morgen. */
+  .kt-fdd { position: relative; }
+  .kt-fdd summary { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 13px; border-radius: calc(11px * var(--sq, 1)); font-weight: 600; cursor: pointer; list-style: none; user-select: none; }
+  .kt-fdd summary::-webkit-details-marker { display: none; }
+  .kt-fdd[open] summary { background: linear-gradient(#DFF6EC, #9FE3CF); color: #0B3A2C; border-color: #BFEFDD; }
+  .kt-fpop { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: min(300px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid var(--glass-line); border-radius: 14px; background: #0f1f25; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .kt-fpop p { margin: 0 0 4px; }
+  .kt-fpop .kt-fh { margin-top: 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+  .kt-fpop .kt-fh:first-child { margin-top: 0; }
+  .kt-fpop ol { margin: 0; padding: 0; list-style: none; }
+  .kt-fpop li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 0; }
+  .kt-fpop li a { color: #FFFFFF; text-decoration: none; }
+  @media (hover: hover) { .kt-fpop li a:hover { text-decoration: underline; } }
+  .kt-fpop li span { display: inline-flex; gap: 1px; }
+  .kt-fpop :global(.fz) { color: rgba(255, 255, 255, 0.22); }
+  .kt-fpop :global(.fz.on) { color: #9FE3CF; }
+  .kt-fall { display: inline-block; margin-top: 10px; color: #9FE3CF; font-weight: 600; }
+  @media (max-width: 560px) { .kt-fdd summary span { display: none; } .kt-fdd summary { height: 34px; padding: 0 7px; } }
+  .kt :global(.glass) { background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .kt-now { margin-top: clamp(10px, 3vh, 36px); }
+  .kt-klim { max-width: 420px; margin-top: clamp(18px, 3vh, 28px); padding: 12px 16px; border-radius: calc(14px * var(--sq, 1)); font-size: 14px; }
+  .kt-klim h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .kt-klim h2 a { color: var(--faint); text-decoration: none; }
+  .kt-klim ul { margin: 0; padding: 0; list-style: none; }
+  .kt-klim li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+  .kt-klim li a { color: var(--ink); text-decoration: none; }
+  .kt-klim li span { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kt-klim-all { display: inline-block; margin-top: 6px; color: #9FE3CF; font-weight: 600; text-decoration: none; }
+  @media (hover: hover) { .kt-klim a:hover { text-decoration: underline; } }
+  .kt-h-pre { font-weight: 500; opacity: 0.85; }
+  /* Stedsvalg i overskriften: ser ut som en meny (lett ramme, mellomrom, pil), åpner Search.astro-dialogen. */
+  .kt-h-city { position: relative; display: inline-flex; align-items: center; gap: 0.16em; margin: 0 0 0 -0.04em; padding: 0.02em 0.2em 0.06em 0.26em; border: 1px solid rgba(255, 255, 255, 0.24); border-radius: calc(0.2em * var(--sq, 1)); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; letter-spacing: inherit; line-height: 1.02; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+  .kt-h-city svg { width: 0.34em; height: 0.24em; flex: none; opacity: 0.85; transition: transform 200ms var(--ease-out), opacity 160ms ease; }
+  @media (hover: hover) { .kt-h-city:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.45); } .kt-h-city:hover svg { opacity: 1; transform: translateY(0.05em); } }
+  .kt-h-city:focus-visible { outline: 2px solid #FFE7A8; outline-offset: 4px; border-radius: 6px; }
+  .kt-h { margin: 0; font-family: var(--f-head); font-weight: 700; font-size: clamp(34px, 4.6vw, 68px); line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
+  .kt-date { margin: 6px 0 0; font-size: 15px; font-weight: 500; opacity: 0.8; font-variant-numeric: tabular-nums; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Været i ord: stor setning med uthevet nedbør, under den fem landsdeler i kolonner. */
+  .kt-wx { margin-top: clamp(18px, 3.5vh, 32px); }
+  .kt-fish { max-width: 60em; margin: 14px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
+  .kt-fish a { display: inline-flex; align-items: center; gap: 7px; margin-right: 6px; color: #9FE3CF; text-decoration: none; }
+  .kt-fish a b { font-weight: 700; }
+  .kt-fish .kt-fmore { display: inline; margin: 0; font-weight: 600; white-space: nowrap; }
+  @media (hover: hover) { .kt-fish a:hover b { text-decoration: underline; } }
+  .kv { --gold: #EDB653; position: relative; }
+  .kv :global(.kv-lead) { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 30px); }
+  .kv :global(.kv-ico) { flex: none; width: clamp(48px, 6vw, 76px); height: auto; color: rgba(255, 255, 255, 0.92); stroke-width: 1.3; }
+  .kv :global(.kv-h) { margin: 0; padding-left: clamp(14px, 2.4vw, 30px); border-left: 2px solid var(--gold); font-family: var(--f-head); font-weight: 600; font-size: clamp(20px, 2.2vw, 30px); line-height: 1.22; letter-spacing: -0.01em; text-wrap: balance; }
+  .kv :global(.kv-h em) { font-style: italic; color: var(--gold); }
+  .kv :global(.kv-t) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .kv :global(.kv-x) { display: block; margin-top: 4px; font-family: var(--f-text); font-style: italic; font-weight: 400; font-size: 0.72em; color: var(--muted); }
+  @media (min-width: 761px) { .kv :global(.kv-l1), .kv :global(.kv-l2) { display: block; } }
+  /* Landsdeler sammenfoldet (på alle skjermer): knappen "Landsdeler" åpner dem med glidning. */
+  .kv :global(.kv-more) { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-family: var(--f-text); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+  .kv :global(.kv-h .kv-more) { display: flex; }
+  @media (hover: hover) { .kv :global(.kv-more:hover) { color: #FFFFFF; } }
+  .kv :global(.kv-more svg) { color: var(--gold); transition: transform 200ms var(--ease-out); }
+  .kv.kv-open :global(.kv-more svg) { transform: rotate(180deg); }
+  /* Åpning: høyde 0fr → 1fr, innholdet glir inn og vises. */
+  .kv :global(.kv-regw) { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms var(--ease-out); }
+  .kv.kv-open :global(.kv-regw) { grid-template-rows: 1fr; }
+  .kv :global(.kv-regw > .kv-reg) { min-height: 0; overflow: hidden; opacity: 0; transform: translateY(-6px); transition: opacity 240ms ease, transform 320ms var(--ease-out); }
+  .kv.kv-open :global(.kv-regw > .kv-reg) { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .kv :global(.kv-regw), .kv :global(.kv-regw > .kv-reg) { transition: none; } }
+  /* Landsdeler i rader: navn, ikon og temperatur til høyre, beskrivelse under. */
+  .kv :global(.kv-reg) { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .kv :global(.kv-reg li) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 10px 0; border-top: 1px solid rgba(237, 182, 83, 0.25); }
+  .kv :global(.kv-reg h3) { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+  .kv :global(.kv-g) { flex: none; color: var(--gold); }
+  .kv :global(.kv-r) { display: flex; align-items: center; gap: 8px; margin: 0; }
+  .kv :global(.kv-r svg) { flex: none; width: 30px; height: 30px; }
+  .kv :global(.kv-r b) { font-family: var(--f-head); font-size: clamp(17px, 1.6vw, 21px); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .kv :global(.kv-d) { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
+  @media (max-width: 560px) { .kt-date { margin-top: 52px; } } /* plass til merknaden under overskriften */
+  @media (max-width: 760px) {
+    .kv :global(.kv-lead) { align-items: flex-start; }
+    .kv :global(.kv-h) { padding-left: 14px; }
+    .kv :global(.kv-g) { display: none; }
+    .kv :global(.kv-d) { font-size: 13.5px; }
+  }
+  .kt-map { width: min(100%, 640px); margin: clamp(18px, 3vh, 28px) auto 0; }
+  .kt-map :global(.nomap) { --land: rgba(255, 255, 255, 0.05); --nb: transparent; --water: rgba(255, 255, 255, 0.03); }
+  .kt-map :global(.nomap-nb) { stroke: rgba(255, 255, 255, 0.08); }
+  /* Bare temperatur, rett på stedet (i stedet for punktet).
+     Små steder der merket ville havnet oppå et annet, blir et punkt; merket vises ved hover. */
+  /* Ved hover (eller fokus) folder merket seg ut: ikon til venstre og navn til høyre glir inn og vises. */
+  .kt-map :global(.pin-chip) { gap: 0; }
+  /* Rekkefølge etter lenker (ikke etter li; lenke med transform er eget lag), slik at den utvidede alltid ligger over naboene. */
+  .kt-map :global(.side-c) { z-index: auto !important; }
+  .kt-map :global(.side-c a) { z-index: 1; }
+  .kt-map :global(.side-c a:hover), .kt-map :global(.side-c a:focus-visible) { z-index: 10; }
+  .kt-map :global(.pin-ico), .kt-map :global(.pin-name) { display: inline-flex !important; max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: max-width 280ms var(--ease-out), margin 280ms var(--ease-out), opacity 200ms ease; }
+  .kt-map :global(.pin a:hover .pin-ico), .kt-map :global(.pin a:focus-visible .pin-ico) { max-width: 20px; margin-right: 4px; opacity: 1; }
+  .kt-map :global(.pin a:hover .pin-name), .kt-map :global(.pin a:focus-visible .pin-name) { max-width: 160px; margin-left: 6px; opacity: 1; transition-delay: 0ms, 0ms, 60ms; }
+  @media (prefers-reduced-motion: reduce) { .kt-map :global(.pin-ico), .kt-map :global(.pin-name) { transition: none; } }
+  .kt-map :global(.side-c a) { transform: translate(-50%, -50%); }
+  .kt-map :global(.side-c .pin-chip) { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 2px 7px; transform-origin: center; }
+  .kt-map :global(.side-c:not(.pin-hide) .pin-dot) { visibility: hidden; }
+  .kt-credit { align-self: end; margin: 0; padding-top: 18px; font-size: 11.5px; color: var(--faint); }
+  @media (max-width: 560px) {
+    .kt-top { position: relative; }
+  }
+  @media (max-width: 760px) {
+    .kt-klim { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 14px; }
+    .kt-klim ul { display: none; }
+    .kt-klim h2 { margin: 0; }
+    .kt-klim-all { margin: 0; }
+  }
+</style>

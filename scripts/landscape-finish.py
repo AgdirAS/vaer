@@ -1,0 +1,55 @@
+"""Klargjør landskapene til værsidene: PNG fra scripts/gen-landscape.ts (design/src/<slug>-<årstid>-day|night.png)
+-> stedets mappe src/data/places/<slug>/<årstid>-day|night.webp (1536 px) og -960.webp (mobil).
+
+Nattbildet er redigert fra dagbildet, men modellen klipper av og til bort bunnen. Komposisjonen er den samme,
+derfor brukes dagbildets alfakanal for natt, og der nattbildet er gjennomsiktig settes et mørklagt dagbilde inn.
+
+Bruk: python3 scripts/landscape-finish.py   (krever Pillow)
+"""
+import glob
+import os
+
+from PIL import Image, ImageEnhance
+
+SRC = 'design/src'
+PLACES = 'src/data/places'
+
+
+def save(im, base, dn):
+    # base = '<slug>-<årstid>' → src/data/places/<slug>/<årstid>-<dn>.webp
+    slug, season = base.rsplit('-', 1)
+    out_dir = f'{PLACES}/{slug}'
+    os.makedirs(out_dir, exist_ok=True)
+    if not os.path.exists(f'{out_dir}/index.ts'):
+        print(f'NB: {out_dir}/index.ts mangler; bildet vises først når stedet har en fil (se CONTRIBUTING.md)')
+    name = f'{season}-{dn}'
+    for width in (1536, 960):
+        # Premultiplied alfa (RGBa), slik at fargen på gjennomsiktige piksler ikke flyter ut i kantene.
+        out = im if width == im.width else im.convert('RGBa').resize((width, round(im.height * width / im.width)), Image.LANCZOS).convert('RGBA')
+        out.save(f'{out_dir}/{name}{"" if width == 1536 else f"-{width}"}.webp', 'WEBP', quality=80, method=6)
+    print(slug, name, os.path.getsize(f'{out_dir}/{name}.webp') // 1024, 'KB')
+
+
+import sys
+ONLY = sys.argv[1:]  # python3 scripts/landscape-finish.py ref winter → bare de som har et av ordene i navnet
+for path in sorted(glob.glob(f'{SRC}/*-day.png')):
+    base = os.path.basename(path)[:-len('-day.png')]
+    if ONLY and not any(o in base.split('-') for o in ONLY):
+        continue
+    day = Image.open(path).convert('RGBA')
+    save(day, base, 'day')
+    npath = f'{SRC}/{base}-night.png'
+    if not os.path.exists(npath):
+        continue
+    night = Image.open(npath).convert('RGBA').resize(day.size)
+    na = night.split()[3]
+    if min(na.crop((0, int(day.height * 0.8), day.width, day.height)).getextrema()) > 250:
+        save(night, base, 'night')  # nattbildet har allerede riktig alfakanal
+        continue
+    dark = ImageEnhance.Brightness(day.convert('RGB')).enhance(0.16)
+    dark = Image.blend(dark, Image.new('RGB', day.size, (8, 16, 34)), 0.35).convert('RGBA')
+    # Der natten mangler piksler, brukes det mørklagte dagbildet.
+    fill = dark.copy()
+    fill.paste(night, (0, 0), night.split()[3])
+    fill.putalpha(day.split()[3])
+    save(fill, base, 'night')

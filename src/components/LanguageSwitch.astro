@@ -1,0 +1,29 @@
+---
+// Språkvelger "Bokmål | Nynorsk": lenke til samme side på det andre språket (/oslo ↔ /nn/oslo). Uten informasjonskapsler og
+// omdirigeringer, bare lenker. Brukes av PageLayout.astro i bunnteksten; på byens fullskjermside kan den settes inn likt: <LanguageSwitch />.
+// `keepQuery`: beholder ?… (f.eks. ?fiske) hvis siden avhenger av det. `inline`: <span> (i tekstavsnitt) i stedet for <nav>.
+// `short`: topptekstknapp "NB | NN" (fullt navn i title og aria-label), ved siden av Del.
+import { bare, href, LANGS, LANG_NAME, langOf } from '../i18n';
+import { t } from '../i18n/common';
+
+interface Props { class?: string; keepQuery?: boolean; inline?: boolean; short?: boolean }
+const { class: cls, keepQuery = false, inline = false, short = false } = Astro.props;
+const Tag = inline ? 'span' : 'nav';
+const L = langOf(Astro.url);
+const path = bare(Astro.url.pathname.replace(/(\/index)?(\.html)?\/?$/, '') || '/');
+const q = keepQuery ? Astro.url.search : '';
+---
+<Tag class:list={['sprak', { 'sprak-short': short }, cls]} aria-label={t(L).lang} role={inline ? 'group' : undefined}>
+  {LANGS.map((l, i) => <>{i > 0 && <span aria-hidden="true">{short ? '|' : ' | '}</span>}<a href={href(l, path) + q} hreflang={l} lang={l} aria-current={l === L ? 'true' : undefined} title={short ? LANG_NAME[l] : undefined} aria-label={short ? LANG_NAME[l] : undefined}>{short ? l.toUpperCase() : LANG_NAME[l]}</a></>)}
+</Tag>
+
+<style>
+  .sprak { color: var(--faint); }
+  .sprak a { color: var(--muted); text-decoration: none; }
+  .sprak a[aria-current] { color: var(--ink); font-weight: 600; }
+  @media (hover: hover) { .sprak a:hover { text-decoration: underline; } }
+  .sprak-short { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; flex: none; border: 1px solid var(--glass-line); border-radius: calc(11px * var(--sq, 1)); background: var(--glass); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; }
+  .sprak-short a { padding: 4px 0; }
+  /* På mobil bare knappen for det andre språket ("NN" på bokmålsside), så topptekstens knapper får plass på én rad. */
+  @media (max-width: 560px) { .sprak-short { padding: 0 10px; } .sprak-short a[aria-current], .sprak-short > span { display: none; } }
+</style>

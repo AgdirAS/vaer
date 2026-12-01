@@ -1,0 +1,47 @@
+---
+// Det levende landskapet (fullskjerm): alt er i én <canvas> som tegnes av src/lib/landscape.ts — himmel, sol, måne,
+// skyer, bybilde (src/data/places/<slug>/<årstid>-day|night.webp; uten det en åssilhuett),
+// nedbør, tåke, gress med dugg og vindfløy. Her velges bare hvilke bilder som er tilgjengelige.
+import { H, W } from '../lib/landscape';
+import { placeBySlug } from '../data/places';
+import { imagesOf } from '../data/place-images';
+import { langOf } from '../i18n';
+import { av } from '../i18n/weather';
+
+interface Props { slug: string }
+const { slug } = Astro.props;
+const T = av(langOf(Astro.url));
+
+// Bildene ligger i stedets mappe (src/data/places/<slug>/, se src/data/place-images.ts). Et sted kan låne et annet steds
+// bilde (`image` i stedsfilen). Et sted uten bilde har ingenting: landskapet tegner en åssilhuett (ingen 404).
+const place = placeBySlug(slug);
+const imgSlug = place?.image ?? slug;
+const images = imagesOf(imgSlug);
+// Horisont i bildet (px ovenfra, ved høyde 1024), satt av /dev/horizons i bildestedets fil; landskapet senker bildet slik at
+// denne linjen faller sammen med felles horisont (sol, måne).
+const hz = placeBySlug(imgSlug)?.horizon ?? 440;
+---
+<div class="av" data-landscape data-images={JSON.stringify(images)} data-seasons={place?.seasons ? JSON.stringify(place.seasons) : undefined} data-slug={imgSlug} data-hz={hz} aria-hidden="true">
+  <canvas class="av-scene" data-a="scene"></canvas>
+  <!-- Tekstene forblir ekte tekst (skarp, markerbar, med sidens fonter); viewBox settes av landscape.ts. -->
+  <svg class="av-texts" data-a="texts" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">
+    <g data-a="rise" class="av-astro" opacity="0"><text>{T.rise}</text><text data-t y="30" class="av-astro-t"></text></g>
+    <g data-a="set" class="av-astro" opacity="0"><text>{T.set}</text><text data-t y="30" class="av-astro-t"></text></g>
+    <!-- Polarnatt / dag i nord: "Mørketid" / "Midnattssol" (landscape.ts), synlig også når de andre tekstene er skjult. -->
+    <g data-a="polar" class="av-astro av-polar" opacity="0"><text></text></g>
+    <g data-a="mtimes" class="av-astro" opacity="0"><text class="av-moon-t"></text></g>
+  </svg>
+</div>
+
+<style>
+  .av { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .av-scene, .av-texts { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Foreløpig skjult: soloppgang/solnedgang (og månetider) i landskapet. For å få dem tilbake, fjern denne raden. */
+  .av-astro[data-a]:not(.av-polar) { display: none; }
+  .av-astro { text-anchor: middle; fill: #FFFFFF; font-family: var(--f-text); font-size: 20px; font-weight: 500; paint-order: stroke; stroke: rgba(9, 18, 24, 0.35); stroke-width: 4px; }
+  .av-moon-t { font-size: 18px; white-space: pre; }
+  .av-polar { font-family: var(--f-head); font-size: 24px; font-weight: 600; letter-spacing: 0.02em; }
+  .av-astro-t { font-family: var(--f-head); font-size: 30px; font-weight: 700; }
+  .av-uv-bg { fill: rgba(9, 18, 24, 0.55); stroke: rgba(255, 220, 150, 0.6); }
+  .av-uv { fill: #FFE7A8; font-family: var(--f-head); font-size: 17px; font-weight: 700; }
+</style>

@@ -1,0 +1,100 @@
+---
+// /fiske: fiskekalender for Norge: dagens fiske i de store byene (måne + prognose), hvordan det vurderes,
+// fredning, minstemål og regler (sjø og ferskvann). Bygges på nytt hver time.
+import PageLayout from '../layouts/PageLayout.astro';
+import FishRules from '../components/FishRules.astro';
+import FishToc from '../components/FishToc.astro';
+import FishBar from '../components/FishBar.astro';
+import { placesWith } from '../data/places';
+import { cityData } from '../lib/data-fs';
+import { hhmm, hourly } from '../lib/weather';
+import { fishDay, fishIcons } from '../lib/fishing';
+import { observations, seasonOf, seasons } from '../data/fishing-rules';
+import { pageLd, websiteLd } from '../lib/seo';
+import { href, langOf } from '../i18n';
+import { formatDate, todayOslo, t as tf, weekdayName } from '../i18n/fishing';
+
+const places = placesWith('fiske');
+
+const L = langOf(Astro.url), T = tf(L), M = T.main;
+const today = todayOslo();
+const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+const rows = [...places].sort((a, b) => a.name.localeCompare(b.name, 'nb')).map((p) => {
+  const d = cityData(p.slug), hs = d ? hourly(d.hours) : null;
+  return { p, f: fishDay(today, p.lat, p.lon, hs, L), r: fishDay(tomorrow, p.lat, p.lon, hs, L) };
+});
+// Referanseby: Oslo.
+const ref = rows.find((x) => x.p.slug === 'oslo') ?? rows[0]!;
+const refP = ref.p;
+const toc: [string, string][] = [['fredning', M.toc.bans], ['i-dag', M.toc.ref], ['byene', M.toc.cities], ['slik', M.toc.how], ['sesong', M.toc.season], ['erfaringer', M.toc.obs], ['arter', M.toc.species], ['regler', M.toc.rules], ['ferskvann', M.toc.fresh], ['kilder', M.toc.sources]];
+const maj = ref.f.periods.filter((x) => x.kind === 'major');
+const span = (x: { start: Date; end: Date }) => `${hhmm(x.start)}–${hhmm(x.end)}`;
+const sez = seasonOf(Number(today.slice(5, 7)), L);
+const obs = observations(L);
+
+const path = href(L, '/fiske');
+const title = M.title;
+const description = M.desc(ref.f.word, maj[0] ? span(maj[0]) : '');
+const jsonld = [websiteLd(), ...pageLd(path, M.ldName, description, [[T.page.crumb, '/fiske']])];
+---
+<PageLayout title={title} description={description} image="/img/og/fishing.jpg" jsonld={jsonld} crumbs={[[T.page.crumb, path]]} wide ogUrl={false} share={{ slug: path.slice(1), name: T.page.norway, text: M.shareText }}>
+  <div class="zv-lay">
+  <FishToc items={toc} />
+  <div class="zv-main">
+  <h1>{M.h1}</h1>
+  <p class="lead">
+    {M.lead1(weekdayName(L, today), formatDate(L, today))}: <b>{ref.f.word}</b>{maj.length > 0 && <>{M.lead2}<b>{maj.map(span).join(` ${T.sum.and} `)}</b></>}.
+    {' '}{M.lead3}
+  </p>
+  <p>{M.btn}</p>
+
+  <FishRules part="closedSeasons" />
+
+  <div id="i-dag" class="zv-anchor"><h2>{M.hRef}</h2><FishBar days={[ref.f, ref.r]} lat={refP.lat} lon={refP.lon} open={2} /><p class="muted">{M.refNote}</p></div>
+
+  <h2 id="byene">{M.hCities}</h2>
+  <div class="zv-wrap">
+  <table>
+    <thead><tr><th>{M.th.place}</th><th>{M.th.today}</th><th>{M.th.majors}</th><th>{M.th.tomorrow}</th></tr></thead>
+    <tbody>
+      {rows.map(({ p, f, r }) => <tr><td><a href={href(L, `/${p.slug}/fiske`)}>{p.name}</a></td><td><span class="fzr" title={M.of4(f.score)} set:html={fishIcons(f.score, 12)} /></td><td>{f.periods.filter((x) => x.kind === 'major').map(span).join(', ') || '–'}</td><td><span class="fzr" title={M.of4(r.score)} set:html={fishIcons(r.score, 12)} /></td></tr>)}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">{M.citiesNote}</p>
+
+  <h2 id="slik">{M.hHow}</h2>
+  <ul>
+    {M.how.map(([b, rest]) => <li><b>{b}</b>{rest}</li>)}
+  </ul>
+  <p class="muted">{M.howNote}</p>
+
+  <h2 id="sesong">{M.hSeason(sez.loc)}</h2>
+  <p>{sez.text}</p>
+  {seasons(L).filter((x) => x.name !== sez.name).map((x) => <details><summary>{x.name}</summary><p>{x.text}</p></details>)}
+
+  <h2 id="erfaringer">{M.hObs}</h2>
+  <div class="zv-cols">
+    <div><h3>{M.obsGood}</h3><ul>{obs.good.map((x) => <li>{x}</li>)}</ul></div>
+    <div><h3>{M.obsBad}</h3><ul>{obs.bad.map((x) => <li>{x}</li>)}</ul></div>
+  </div>
+  <p class="muted">{M.obsNote}</p>
+
+  <FishRules part="rest" />
+  </div>
+  </div>
+</PageLayout>
+
+<style>
+  .zv-lay { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 36px; align-items: start; }
+  .zv-anchor { scroll-margin-top: 70px; }
+  :global(.lp-main h2[id]) { scroll-margin-top: 70px; }
+  @media (max-width: 999px) { .zv-lay { display: block; } }
+  .fzr { display: inline-flex; gap: 2px; white-space: nowrap; }
+  .fzr :global(.fz) { color: rgba(255, 255, 255, 0.22); }
+  .fzr :global(.fz.on) { color: #9FE3CF; }
+  .zv-wrap { overflow-x: auto; }
+  .zv-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 28px; }
+  .zv-cols h3 { margin: 8px 0 4px; font-size: 17px; }
+  .zv-cols ul { margin: 0; padding-left: 1.2em; }
+</style>

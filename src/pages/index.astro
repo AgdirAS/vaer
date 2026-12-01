@@ -1,0 +1,14 @@
+---
+// Forside: kart over Norge med vær for 35 steder; trykk på et sted åpner landskapet (/<slug>).
+// nn: src/pages/nn/index.astro importerer denne siden.
+import Base from '../layouts/Base.astro';
+import HomeMap from '../components/HomeMap.astro';
+import { pageLd, websiteLd } from '../lib/seo';
+import { langOf } from '../i18n';
+import { t } from '../i18n/home';
+const T = t(langOf(Astro.url));
+const jsonld = [websiteLd(), ...pageLd(Astro.url.pathname, T.h, T.description, []).slice(0, 1)];
+---
+<Base title={T.title} description={T.description} jsonld={jsonld}>
+  <HomeMap />
+</Base>

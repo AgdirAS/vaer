@@ -1,0 +1,90 @@
+---
+// /maane: månens fase akkurat nå og alle hovedfaser for dette og neste år (i norsk tid). nn: src/pages/nn/maane.astro.
+import PageLayout from '../layouts/PageLayout.astro';
+import { dayKey, hhmm, moonPhase } from '../lib/weather';
+import { moonPhases, type PhaseKind } from '../lib/sky/phases';
+import { pageLd, websiteLd } from '../lib/seo';
+import { href, langOf, tx } from '../i18n';
+import { cap, dateIn, month, PHASE, phaseName, weekday, when } from '../i18n/sun';
+
+const L = langOf(Astro.url);
+const h = (p: string) => href(L, p);
+const now = new Date();
+const today = dayKey(now);
+const year = Number(today.slice(0, 4));
+// Oslo.
+const mp = moonPhase(now, 59.91, 10.74);
+const name = phaseName(L, mp.phase);
+const pct = Math.round(mp.fraction * 100);
+// Fra 1. januar kl. 00:00 norsk tid (UTC+1).
+const all = moonPhases(new Date(Date.UTC(year, 0, 1) - 3600e3), new Date(Date.UTC(year + 2, 0, 1) - 3600e3));
+const next = (k: PhaseKind) => all.find((p) => p.kind === k && p.date > now);
+const nFull = next('full'), nNew = next('new');
+const days = (d?: Date) => (d ? Math.ceil((d.valueOf() - now.valueOf()) / 864e5) : 0);
+// Faser per år og måned (etter norsk dato).
+const byYear = [year, year + 1].map((yr) => ({
+  yr,
+  months: Array.from({ length: 12 }, (_, i) => ({ name: month(i + 1), list: all.filter((p) => { const k = dayKey(p.date); return Number(k.slice(0, 4)) === yr && Number(k.slice(5, 7)) === i + 1; }) })),
+}));
+const fulls = (yr: number) => all.filter((p) => p.kind === 'full' && dayKey(p.date).startsWith(String(yr)));
+const P = PHASE(L);
+
+// Månebilde: den opplyste delen med terminatorellipse (på den nordlige halvkule er tiltakende måne opplyst fra høyre).
+const r = 46, cx = 50, cy = 50;
+const waxing = mp.phase < 0.5;
+const k = Math.abs(1 - 2 * mp.fraction) * r;
+const gibbous = mp.fraction > 0.5;
+const lit = `M${cx} ${cy - r} A${r} ${r} 0 0 ${waxing ? 1 : 0} ${cx} ${cy + r} A${k} ${r} 0 0 ${waxing === gibbous ? 1 : 0} ${cx} ${cy - r}Z`;
+
+const title = tx(L, `Månefaser ${year}–${year + 1} · fullmåne og nymåne`, `Månefasar ${year}–${year + 1} · fullmåne og nymåne`);
+const description = tx(L,
+  `Nå er det ${name}, ${pct} % opplyst.${nFull ? ` Neste fullmåne ${when(nFull.date)}.` : ''} Månekalender for ${year} og ${year + 1} i norsk tid.`,
+  `No er det ${name}, ${pct} % opplyst.${nFull ? ` Neste fullmåne ${when(nFull.date)}.` : ''} Månekalender for ${year} og ${year + 1} i norsk tid.`);
+const h1 = tx(L, 'Månefaser og fullmåne', 'Månefasar og fullmåne');
+const crumbs: [string, string][] = [['Månen', '/maane']];
+const jsonld = [websiteLd(), ...pageLd(h('/maane'), h1, description, crumbs)];
+---
+<PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs}>
+  <h1>{h1}</h1>
+  <div class="mn">
+    <svg viewBox="0 0 100 100" width="132" height="132" role="img" aria-label={`${cap(name)}, ${pct} % opplyst`}>
+      <circle cx={cx} cy={cy} r={r} fill="#33444C" stroke="rgba(241,233,207,0.25)" stroke-width="0.8" />
+      {pct > 0 && <path d={pct >= 100 ? `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0` : lit} fill="#F1E9CF" />}
+    </svg>
+    <p class="lead">
+      {tx(L, 'Nå', 'No')} er det <b>{name}</b>, og <b>{pct} %</b> av måneskiva er opplyst.{' '}
+      {nFull && <>Neste fullmåne er <b>{when(nFull.date)}</b> (om {days(nFull.date)} d.)</>}{nNew && <>, nymåne {when(nNew.date)}.</>}
+    </p>
+  </div>
+
+  {[year, year + 1].map((yr) => (
+    <>
+      <h2>Fullmåne {yr}</h2>
+      <table>
+        <thead><tr><th>Dato</th><th>{tx(L, 'Ukedag', 'Vekedag')}</th><th>Tid</th></tr></thead>
+        <tbody>{fulls(yr).map((p) => { const k = dayKey(p.date); return <tr class={p.date < now ? 'muted' : undefined}><td>{dateIn(k)}</td><td>{weekday(L, k)}</td><td>{hhmm(p.date)}</td></tr>; })}</tbody>
+      </table>
+    </>
+  ))}
+
+  <h2>Månekalender</h2>
+  {byYear.map(({ yr, months }) => months.map((m, i) => m.list.length > 0 && (
+    <details open={yr === year && i + 1 === Number(today.slice(5, 7))}>
+      <summary>{cap(m.name)} {yr}</summary>
+      <table>
+        <thead><tr><th>Dato</th><th>Fase</th><th>Tid</th></tr></thead>
+        <tbody>{m.list.map((p) => { const k = dayKey(p.date); return <tr><td>{dateIn(k)}, {weekday(L, k)}</td><td>{cap(P[p.kind])}</td><td>{hhmm(p.date)}</td></tr>; })}</tbody>
+      </table>
+    </details>
+  )))}
+  <p class="muted">{tx(L,
+    'Tider i norsk tid (vinter UTC+1, sommer UTC+2), beregnet etter J. Meeus’ algoritme med noen minutters nøyaktighet. Faseøyeblikket er det samme i hele Norge. Nord for polarsirkelen kan fullmånen midt på sommeren holde seg under horisonten hele døgnet, og midt på vinteren over.',
+    'Tidene er i norsk tid (vinter UTC+1, sommar UTC+2), rekna ut etter algoritmen til J. Meeus med nokre minutts nøyaktigheit. Fasetidspunktet er det same i heile Noreg. Nord for polarsirkelen kan fullmånen midt på sommaren halde seg under horisonten heile døgeret, og midt på vinteren over.')}</p>
+  <p><a href={h('/sol')}>{tx(L, 'Soloppgang og solnedgang i Norge', 'Soloppgang og solnedgang i Noreg')}</a></p>
+</PageLayout>
+
+<style>
+  .mn { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .mn svg { flex: none; filter: drop-shadow(0 0 24px rgba(241, 233, 207, 0.25)); }
+  .mn .lead { flex: 1 1 320px; margin: 0; }
+</style>

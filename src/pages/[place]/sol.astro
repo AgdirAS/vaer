@@ -1,0 +1,133 @@
+---
+// /<sted>/sol: soloppgang, solnedgang og dagslengde i dag og de neste 12 månedene, midnattssol/mørketid i nord.
+// Bygges på nytt hver time, så "i dag" er alltid dagens dato. nn: src/pages/nn/[place]/sol.astro.
+import PageLayout from '../../layouts/PageLayout.astro';
+import { places, placesWith, type Spot } from '../../data/places';
+import { dayKey, hhmm } from '../../lib/weather';
+import { sunNoonAltitude } from '../../lib/sky/astro';
+import { nextSeasons, prevKey, sunDay, yearKeys, type SunDay } from '../../lib/sun';
+import { pageLd, placeLd, websiteLd } from '../../lib/seo';
+import { locative, nearestCity, pageLocalities } from '../../lib/localities';
+import { href, INTL, langOf, tx } from '../../i18n';
+import { cap, dateIn, dateShort, dur, longer, month, period, polarPeriods, SEASON, weekday, weekdayShort } from '../../i18n/sun';
+
+// De store byene og øvrige byer fra stedslisten (t: 'by'): soloppgang slås opp for byer, ikke for tettsteder.
+export function getStaticPaths() {
+  return [
+    ...placesWith('sol').map((p) => ({ params: { place: p.slug }, props: { place: p, og: p.slug } })),
+    ...pageLocalities.filter((v) => v.t === 'by' && !places.some((p) => p.slug === v.slug)).map((v) => ({
+      params: { place: v.slug },
+      props: { place: { slug: v.slug, name: v.n, loc: locative(v.n) ?? v.n, lat: v.lat, lon: v.lon }, og: `${nearestCity(v).place.slug}-landscape` },
+    })),
+  ];
+}
+interface Props { place: Spot; og: string }
+const { place, og } = Astro.props;
+const { lat, lon } = place;
+const L = langOf(Astro.url);
+const h = (p: string) => href(L, p);
+
+const now = new Date();
+const today = dayKey(now);
+const t = sunDay(today, lat, lon);
+const y = sunDay(prevKey(today), lat, lon);
+const tomorrowKey = new Date(Date.parse(`${today}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+const tm = sunDay(tomorrowKey, lat, lon);
+const noonAlt = Math.round(sunNoonAltitude(t.noon, lat));
+const tt = (d: Date | null) => (d ? hhmm(d) : '–');
+const range = (d: SunDay) => (d.rise && d.set ? `${hhmm(d.rise)}–${hhmm(d.set)}` : dur(L, d.day));
+const polar = t.day <= 0 || t.day >= 1440;
+const pp = polarPeriods(lat, lon, now);
+
+// De neste 12 månedene, fra denne og utover.
+const y0 = Number(today.slice(0, 4)), m0 = Number(today.slice(5, 7));
+const months = Array.from({ length: 12 }, (_, i) => {
+  const m = ((m0 - 1 + i) % 12) + 1, yr = y0 + Math.floor((m0 - 1 + i) / 12);
+  const keys = yearKeys(yr).filter((k) => Number(k.slice(5, 7)) === m);
+  return { yr, m, days: keys.map((k) => sunDay(k, lat, lon)) };
+});
+const seas = nextSeasons(now).map((s) => ({ ...s, sd: sunDay(dayKey(s.date), lat, lon) }));
+const S = SEASON(L);
+
+const title = tx(L, `Soloppgang og solnedgang ${place.loc} i dag og i morgen`, `Soloppgang og solnedgang ${place.loc} i dag og i morgon`);
+const description = polar
+  ? tx(L,
+    `${t.day <= 0 ? 'Mørketid' : 'Midnattssol'} ${place.loc} i dag. Soloppgang, solnedgang og dagslengde for hver dag i 12 måneder, midnattssol, mørketid og solverv.`,
+    `${t.day <= 0 ? 'Mørketid' : 'Midnattssol'} ${place.loc} i dag. Soloppgang, solnedgang og dagslengd for kvar dag i 12 månader, midnattssol, mørketid og solkverv.`)
+  : tx(L,
+    `Soloppgang ${place.loc} i dag kl. ${tt(t.rise)}, solnedgang ${tt(t.set)}, dagen er ${dur(L, t.day)}. I morgen ${range(tm)}. Soltider for hver dag i 12 måneder og solverv.`,
+    `Soloppgang ${place.loc} i dag kl. ${tt(t.rise)}, solnedgang ${tt(t.set)}, dagen er ${dur(L, t.day)}. I morgon ${range(tm)}. Soltider for kvar dag i 12 månader og solkverv.`);
+const h1 = `Soloppgang og solnedgang ${place.loc}`;
+const path = `/${place.slug}/sol`;
+const crumbs: [string, string][] = [[place.name, `/${place.slug}`], ['Sol', path]];
+const jsonld = [websiteLd(), placeLd(place, L), ...pageLd(h(path), h1, description, crumbs, { '@id': placeLd(place)['@id'] })];
+const others = [...places].filter((p) => p.slug !== place.slug).sort((a, b) => a.name.localeCompare(b.name, INTL[L]));
+const alt = noonAlt >= 0 ? tx(L, `${noonAlt}° over horisonten`, `${noonAlt}° over horisonten`) : tx(L, `${-noonAlt}° under horisonten`, `${-noonAlt}° under horisonten`);
+---
+<PageLayout title={title} description={description} image={`/img/og/${og}.jpg`} jsonld={jsonld} crumbs={crumbs} header={{ lat, lon, loc: place.loc }}>
+  <div class="sun-fresh" data-sun-built={today} data-lat={lat} data-lon={lon}>
+  <h1>{h1}</h1>
+  <div class="cards">
+    <div class="card"><small>{tx(L, 'Soloppgang i dag', 'Soloppgang i dag')}</small><b data-sun="rise">{tt(t.rise)}</b></div>
+    <div class="card"><small>{tx(L, 'Solnedgang i dag', 'Solnedgang i dag')}</small><b data-sun="set">{tt(t.set)}</b></div>
+    <div class="card"><small>{tx(L, 'Dagslengde', 'Dagslengd')}</small><b data-sun="day">{dur(L, t.day)}</b></div>
+    <div class="card"><small>{tx(L, 'I morgen', 'I morgon')}, <span data-sun="date" data-d="1">{dateIn(tomorrowKey)}</span></small><b data-sun="range" data-d="1">{range(tm)}</b></div>
+  </div>
+  {polar ? (
+    <p class="lead">
+      I dag, {weekday(L, today)} {dateIn(today)}, {t.day <= 0
+        ? tx(L, <>står ikke sola opp {place.loc}: det er <b>mørketid</b>. Midt på dagen, kl. {hhmm(t.noon)}, er sola {alt}.</>, <>står ikkje sola opp {place.loc}: det er <b>mørketid</b>. Midt på dagen, kl. {hhmm(t.noon)}, er sola {alt}.</>)
+        : tx(L, <>går ikke sola ned {place.loc}: det er <b>midnattssol</b>. Midt på dagen, kl. {hhmm(t.noon)}, står sola {alt}.</>, <>går ikkje sola ned {place.loc}: det er <b>midnattssol</b>. Midt på dagen, kl. {hhmm(t.noon)}, står sola {alt}.</>)}
+      {' '}{tx(L, 'I morgen', 'I morgon')}: <b>{range(tm)}</b>.
+    </p>
+  ) : (
+    <p class="lead">
+      I dag, <span data-sun="wd">{weekday(L, today)}</span> <span data-sun="date">{dateIn(today)}</span>, står sola opp {place.loc} kl. <b data-sun="rise">{tt(t.rise)}</b> og går ned kl. <b data-sun="set">{tt(t.set)}</b>.
+      Dagen er <b data-sun="day">{dur(L, t.day)}</b> lang, {longer(L, t.day - y.day)}. Midt på dagen, kl. {hhmm(t.noon)}, står sola {alt}.
+      {' '}{tx(L, 'I morgen', 'I morgon')} står sola opp og går ned <b data-sun="range" data-d="1">{range(tm)}</b>.
+    </p>
+  )}
+  </div>
+  <p><a href={h(`/${place.slug}`)}>{tx(L, `Været ${place.loc} nå`, `Vêret ${place.loc} no`)}</a>: {tx(L, 'levende landskap med sola og månen på riktig sted på himmelen.', 'levande landskap med sola og månen på rett stad på himmelen.')}</p>
+
+  {(pp.sun || pp.dark) && <>
+    <h2>Midnattssol og mørketid</h2>
+    <p>
+      {pp.sun && tx(L, <>Midnattssol {place.loc}: <b>{period(pp.sun)}</b> ({pp.sun.n} dager). </>, <>Midnattssol {place.loc}: <b>{period(pp.sun)}</b> ({pp.sun.n} dagar). </>)}
+      {pp.dark && tx(L, <>Mørketid: <b>{period(pp.dark)}</b> ({pp.dark.n} dager). </>, <>Mørketid: <b>{period(pp.dark)}</b> ({pp.dark.n} dagar). </>)}
+      {!pp.dark && tx(L, <>Mørketid i streng forstand er det ikke her: sola er over horisonten litt hver dag, også midt på vinteren. </>, <>Mørketid i streng forstand er det ikkje her: sola er over horisonten litt kvar dag, òg midt på vinteren. </>)}
+    </p>
+    <p class="muted">{tx(L, 'Beregnet for solens øvre kant med lysbrytning over en flat horisont; fjell og daler kan gjøre perioden med synlig sol kortere.', 'Rekna ut for øvre kant av sola med lysbryting over ein flat horisont; fjell og dalar kan gjere perioden med synleg sol kortare.')}</p>
+  </>}
+
+  <h2>{tx(L, 'Solverv og jevndøgn', 'Solkverv og jamndøgn')}</h2>
+  <table>
+    <thead><tr><th>{tx(L, 'Hendelse', 'Hending')}</th><th>Dato</th><th>{place.name}: sol</th><th>Dag</th></tr></thead>
+    <tbody>
+      {seas.map((s) => <tr><td>{cap(S[s.kind])}</td><td>{dateIn(s.sd.key)} {s.sd.key.slice(0, 4)}, ca. kl. {hhmm(s.date)}</td><td>{range(s.sd)}</td><td>{dur(L, s.sd.day)}</td></tr>)}
+    </tbody>
+  </table>
+  <p class="muted">{tx(L,
+    'Ved vintersolverv er årets korteste dag, ved sommersolverv den lengste. Ved jevndøgn er dag og natt nesten like lange.',
+    'Ved vintersolkverv er den kortaste dagen i året, ved sommarsolkverv den lengste. Ved jamndøgn er dag og natt nesten like lange.')}</p>
+
+  <h2>Soloppgang og solnedgang {place.loc} dag for dag</h2>
+  {months.map((mo, i) => (
+    <details open={i === 0}>
+      <summary>{cap(month(mo.m))} {mo.yr}</summary>
+      <table>
+        <thead><tr><th>Dato</th><th>Soloppgang</th><th>Solnedgang</th><th>{tx(L, 'Dagslengde', 'Dagslengd')}</th></tr></thead>
+        <tbody>
+          {mo.days.map((d) => <tr data-key={d.key} class={d.key === today ? 'today' : undefined}><td>{dateShort(d.key)}, {weekdayShort(L, d.key)}</td><td>{tt(d.rise)}</td><td>{tt(d.set)}</td><td>{dur(L, d.day)}</td></tr>)}
+        </tbody>
+      </table>
+    </details>
+  ))}
+
+  <h2>{tx(L, 'Soloppgang og solnedgang andre steder i Norge', 'Soloppgang og solnedgang andre stader i Noreg')}</h2>
+  <ul class="places">
+    {others.map((p) => <li><a href={h(`/${p.slug}/sol`)}>{p.name}</a></li>)}
+  </ul>
+</PageLayout>
+<script>import { refreshSunValues } from '../../lib/sun-refresh'; refreshSunValues();</script>
+<style>.sun-fresh { display: contents; }</style>

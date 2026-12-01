@@ -1,0 +1,275 @@
+---
+// /<sted>/fiske-innhold: fiskekalender for en by eller et hvilket som helst sted (etter koordinater; vær fra nærmeste store by).
+// De nærmeste dagene etter måne og varsel (trykk, vind), 12 måneder i utskriftsvennlig kalender bare etter måne og sol;
+// fredning og artsregler. Bygges på nytt hver time.
+import PageLayout from '../layouts/PageLayout.astro';
+import FishRules from './FishRules.astro';
+import FishToc from './FishToc.astro';
+import FishBar from './FishBar.astro';
+import { placesWith } from '../data/places';
+import type { FishingPlace } from '../lib/fishing-places';
+import { dayKey, hhmm, hourOf, icon, label, temp, type Hour } from '../lib/weather';
+import Header from './Header.astro';
+import Share from './Share.astro';
+import LanguageSwitch from './LanguageSwitch.astro';
+import { fishDay, fishIcons, type FishDay, type Period } from '../lib/fishing';
+import { activeBans, seasonOf } from '../data/fishing-rules';
+import { fishingNow, toHJ, toPJ } from '../lib/fishing-header';
+import { pageLd, placeLd, websiteLd } from '../lib/seo';
+import { href, INTL, langOf } from '../i18n';
+import { cap, relativeDayName, formatDate, todayOslo, t as tf, weekdayName } from '../i18n/fishing';
+
+const places = placesWith('fiske');
+
+// For byer bygger src/pages/[place]/fiske.astro, for bygder på forespørsel src/pages/[...locality].astro; varselet (nærmeste by) gis av dem.
+interface Props { cv: FishingPlace; hours: Hour[] | null }
+const { cv, hours } = Astro.props;
+const L = langOf(Astro.url), T = tf(L), P = T.page;
+const place = cv;
+const { lat, lon } = cv;
+const now = new Date();
+const today = todayOslo(now);
+const lastData = hours?.length ? dayKey(hours.at(-1)!.time) : today;
+
+// De nærmeste dagene med varsel (opptil 10).
+const near: FishDay[] = [];
+for (let t = Date.parse(`${today}T12:00:00Z`), i = 0; i < 10; i++, t += 864e5) {
+  const k = new Date(t).toISOString().slice(0, 10);
+  if (k > lastData && i >= 7) break;
+  near.push(fishDay(k, lat, lon, hours, L));
+}
+const t0 = near[0]!;
+const best = [...near].sort((a, b) => b.score - a.score)[0]!;
+const span = (p: Period) => `${hhmm(p.start)}–${hhmm(p.end)}`;
+const majors = (f: FishDay) => f.periods.filter((p) => p.kind === 'major');
+const minors = (f: FishDay) => f.periods.filter((p) => p.kind === 'minor');
+
+const y0 = Number(today.slice(0, 4)), m0 = Number(today.slice(5, 7));
+
+const title = P.title(place.loc);
+const description = P.desc(place.loc, t0.word, majors(t0)[0] ? span(majors(t0)[0]!) : '');
+const path = href(L, `/${place.slug}/fiske`);
+const pl = cv.city ? placeLd(places.find((p) => p.slug === cv.slug)!, L) : null;
+const jsonld = [websiteLd(), ...(pl ? [pl] : []), ...pageLd(path, P.ldName(place.loc), description, [[place.name, `/${place.slug}`], [P.crumb, `/${place.slug}/fiske`]], pl ? { '@id': pl['@id'] } : undefined)];
+// "Når biter det": neste periode, "Hva tar jeg på" og temperatur til knappen (nettleseren regner om fra de innebygde dataene).
+const ps = [...near[0]!.periods, ...(near[1]?.periods ?? [])].map(toPJ);
+const hj = hours ? toHJ(hours, now.valueOf()) : [];
+const cn = fishingNow(ps, hj, now.valueOf(), lat, lon, L);
+const bans = activeBans(today, L);
+const years = [y0, y0 + 1];
+const calHref = (y: number) => (cv.city ? href(L, `/${cv.slug}/fiske/${y}`) : `${href(L, '/fiske/kalender')}?sted=${cv.slug}&ar=${y}`);
+const toc: [string, string][] = [['dager', P.toc.days], ['fredning', P.toc.bans], ['sesong', P.toc.season], ...years.map((y) => [calHref(y), P.toc.cal(y)] as [string, string]), ['mer', P.toc.more], ['andre-steder', P.toc.other]];
+const shareP = { slug: path.slice(1), name: place.name, text: P.share(place.loc, t0.word) };
+// Lite værvarsel i kortet: de neste dagene (laveste/høyeste temperatur, symbol midt på dagen) fra samme varsel som på værsiden.
+const wx = hours?.length ? (() => {
+  const byDay = new Map<string, Hour[]>();
+  for (const h of hours) { const k = dayKey(h.time); const l = byDay.get(k); if (l) l.push(h); else byDay.set(k, [h]); }
+  return [...byDay.entries()].slice(0, 6).map(([k, hs]) => {
+    const mid = hs.reduce((a, h) => (Math.abs(hourOf(h.time) - 13) < Math.abs(hourOf(a.time) - 13) ? h : a));
+    const diff = Math.round((Date.parse(`${k}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5);
+    const name = diff <= 1 ? relativeDayName(L, k, today) : cap(new Date(`${k}T12:00:00Z`).toLocaleDateString(INTL[L], { weekday: 'short', timeZone: 'UTC' }));
+    return { name, min: Math.min(...hs.map((h) => h.temp)), max: Math.max(...hs.map((h) => h.temp)), sym: mid.symbol };
+  });
+})() : null;
+const others = [...places].filter((p) => p.slug !== place.slug).sort((a, b) => a.name.localeCompare(b.name, 'nb'));
+const fiske = href(L, '/fiske');
+---
+<PageLayout title={title} description={description} image={`/img/og/${cv.near}-fishing.jpg`} jsonld={jsonld} wide ogUrl={false} fishing header={{ lat, lon, loc: place.loc }} share={shareP}>
+  <Fragment slot="top">
+    <div class="ch-brand">
+      <Header part="logo" />
+      <button type="button" class="ch-bcity" data-open-search aria-haspopup="dialog" aria-label={P.changePlace(cap(place.loc))}>{cv.hasLoc ? cv.loc : cv.name}<svg viewBox="0 0 12 8" width="10" height="7" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="ch-hacts">
+      {cn?.wear && (
+        <details class="cg-dd" data-cg-dd>
+          <summary><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 3.5 4 6 2.5 10.5l3 1.2V20.5h13v-8.8l3-1.2L20 6l-5-2.5a3 3 0 0 1-6 0Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>{P.wear}</span><svg class="cg-chev" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary>
+          <div class="cg-pop"><b data-c="wearH">{cn.wearH}</b><p data-c="wear">{cn.wear}</p></div>
+        </details>
+      )}
+      <a class="cg-btn" href={href(L, `/${place.slug}`)} title={P.wx(place.loc)}><span class="ch-l-f">{P.wxFull}</span><span class="ch-l-s">{P.wxShort}</span></a>
+    </div>
+    <div class="ch-acts"><Share {...shareP} label={P.shareL} /><LanguageSwitch short /></div>
+  </Fragment>
+  <nav class="ch-crumbs" aria-label={P.crumbs}><a href={href(L, '/')}>{P.norway}</a><span aria-hidden="true"> / </span><a href={href(L, `/${place.slug}`)}>{place.name}</a><span aria-hidden="true"> / </span><span aria-current="page">{P.crumb}</span></nav>
+
+  {/* Topp som på værsiden: "Fiske [i Oslo ▾]", ved siden av "Hva tar jeg på" for fiskeren og knapp til værmeldingen. */}
+  <header class="cg">
+    <div class="cg-row">
+      <h1><span class="cg-pre">{P.h1}{!cv.hasLoc && ':'}</span> <button type="button" class="cg-city" data-open-search aria-haspopup="dialog" aria-label={P.changePlace(cap(place.loc))}>{cv.hasLoc ? cv.loc : cv.name}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></h1>
+    </div>
+    <p class="cg-date">{P.sub} · {weekdayName(L, today)} {formatDate(L, today)}</p>
+  </header>
+
+  <section class="cg-hero" data-fishing={JSON.stringify({ ps, hj, lat, lon })}>
+    {wx && (
+      <a class="cg-wx" href={href(L, `/${place.slug}`)} title={P.wx(place.loc)}>
+        <span class="cg-wx-now"><span class="cg-ico" data-c="ico" set:html={icon(cn?.nowSym ?? wx[0]?.sym ?? null, 24)} /><b data-c="t">{temp(cn?.nowT ?? wx[0]?.max)}</b><small>{label(cn?.nowSym ?? wx[0]?.sym ?? null, L)}</small></span>
+        <span class="cg-wx-days">{wx.slice(1, 6).map((d) => <span><small>{d.name}</small><span set:html={icon(d.sym, 20)} /><b>{temp(d.max)}</b> <i>{temp(d.min)}</i></span>)}</span>
+      </a>
+    )}
+    <p class="cg-score"><span class="fzr" set:html={fishIcons(t0.score, 14)} /><b class={`cs cs${t0.score}`}>{cap(t0.word)}</b> <span>{P.today}</span></p>
+    {cn && (
+      <div class:list={['cg-next', { minor: !cn.major }]}>
+        <em data-c="when">{cn.when}</em>
+        <strong data-c="span">{cn.span}</strong>
+        <span data-c="what">{cn.what}</span>
+        <small data-c="then">{cn.then}</small>
+      </div>
+    )}
+    {t0.reasons.length > 0 && <p class="zj-why">{t0.reasons.map((r) => <span class={r.good ? 'good' : 'bad'}>{r.good ? '+' : '−'} {r.text}</span>)}{!t0.weather && <span class="na">{T.why.na}</span>}</p>}
+    {bans.length > 0 && <a class="cg-ban" href="#fredning">{P.bannedToday([...new Set(bans.map((b) => b.fish.name.toLowerCase()))].join(', '))}</a>}
+    <p class="cg-lead">
+      {P.lead(place.loc, t0.word)}{' '}
+      {majors(t0).length > 0 && <>{P.majors(majors(t0).map(span).join(` ${T.sum.and} `))}{minors(t0).length > 0 && <>{P.minors(minors(t0).map(span).join(', '))}</>}. </>}
+      {best.key !== today && <>{P.bestDay(weekdayName(L, best.key), formatDate(L, best.key), best.word)}</>}
+      {!cv.city && <> {P.nearNote(cv.name)} <a href={href(L, `/${cv.near}/fiske`)}>{cv.nearName}</a>, {Math.round(cv.km)} km.</>}
+    </p>
+  </section>
+
+  <div class="zv-lay">
+  <FishToc items={toc} />
+  <div class="zv-main">
+  <h2 id="dager">{P.hDays}</h2>
+  <FishBar days={near} lat={lat} lon={lon} />
+
+  <FishRules part="closedSeasons" />
+
+  <h2 id="sesong">{P.hSeason(seasonOf(m0, L).loc)}</h2>
+  <p>{seasonOf(m0, L).text} <a href={`${fiske}#sesong`}>{P.allSeasons}</a>.</p>
+
+  <h2 id="kalender">{P.hCal}</h2>
+  <p>{P.calP(place.loc)}</p>
+  <p class="zv-years">{years.map((y) => <a href={calHref(y)}>{P.toc.cal(y)}</a>)}</p>
+
+  <h2 id="mer">{P.hMore}</h2>
+  <ul class="zv-links">
+    <li><a href={`${fiske}#slik`}>{P.moreHow}</a>{P.moreHowT}</li>
+    <li><a href={`${fiske}#arter`}>{P.moreSp}</a>{P.moreSpT}</li>
+    <li><a href={`${fiske}#regler`}>{P.moreRules}</a>{P.moreRulesT}</li>
+    <li><a href={`${fiske}#erfaringer`}>{P.moreObs}</a>{P.moreObsT}</li>
+  </ul>
+
+  <h2 id="andre-steder">{P.hOther}</h2>
+  <ul class="places">
+    {others.map((p) => <li><a href={href(L, `/${p.slug}/fiske`)}>{p.name}</a></li>)}
+  </ul>
+  </div>
+  </div>
+</PageLayout>
+
+<script>
+  import { fishingNow, type HJ, type PJ } from '../lib/fishing-header';
+  import { icon, temp } from '../lib/weather';
+  import { langOf } from '../i18n';
+  const L = langOf(location);
+  const hero = document.querySelector<HTMLElement>('[data-fishing]');
+  if (hero) {
+    const d = JSON.parse(hero.dataset.fishing!) as { ps: PJ[]; hj: HJ[]; lat: number; lon: number };
+    const set = (k: string, v: string, html = false) => { for (const el of document.querySelectorAll<HTMLElement>(`[data-c="${k}"]`)) { if (html) el.innerHTML = v; else el.textContent = v; } };
+    const tick = () => {
+      const c = fishingNow(d.ps, d.hj, Date.now(), d.lat, d.lon, L);
+      const nx = hero.querySelector<HTMLElement>('.cg-next');
+      if (!c) { if (nx) nx.hidden = true; return; }
+      set('when', c.when); set('span', c.span); set('what', c.what); set('then', c.then);
+      nx?.classList.toggle('minor', !c.major);
+      if (c.wear) { set('wearH', c.wearH); set('wear', c.wear); }
+      if (c.nowT != null) { set('t', temp(c.nowT)); set('ico', icon(c.nowSym, 20), true); }
+    };
+    tick();
+    setInterval(tick, 30e3);
+  }
+  // "Hva tar jeg på": klikk utenfor eller Esc lukker.
+  const dd = document.querySelector<HTMLDetailsElement>('[data-cg-dd]');
+  if (dd) {
+    document.addEventListener('click', (e) => { if (dd.open && !dd.contains(e.target as Node)) dd.open = false; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') dd.open = false; });
+  }
+</script>
+
+<style>
+  .cg { margin: -6px 0 18px; }
+  .cg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  .cg h1 { margin: 0 !important; font-size: clamp(34px, 5.2vw, 64px) !important; line-height: 1.02; }
+  .cg-pre { font-weight: 500; opacity: 0.85; }
+  .cg-city { display: inline-flex; align-items: center; gap: 0.16em; margin: 0 0 0 -0.04em; padding: 0.02em 0.2em 0.06em 0.26em; border: 1px solid rgba(255, 255, 255, 0.24); border-radius: calc(0.2em * var(--sq, 1)); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; letter-spacing: inherit; line-height: 1.02; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+  .cg-city svg { width: 0.34em; height: 0.24em; flex: none; opacity: 0.85; }
+  @media (hover: hover) { .cg-city:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.45); } }
+  .cg-city:focus-visible { outline: 2px solid #FFE7A8; outline-offset: 4px; }
+  .cg-acts { display: flex; gap: 8px; }
+  .cg-dd { position: relative; z-index: 8; border: 0 !important; }
+  .cg-dd > summary, .cg-btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px 0 11px !important; border: 1px solid var(--glass-line); border-radius: calc(11px * var(--sq, 1)); background: var(--glass); color: inherit; font-family: var(--f-text) !important; font-size: 15px !important; font-weight: 600; white-space: nowrap; cursor: pointer; list-style: none; text-decoration: none; }
+  .cg-dd > summary::-webkit-details-marker { display: none; }
+  @media (hover: hover) { .cg-dd > summary:hover, .cg-btn:hover { background: rgba(255, 255, 255, 0.1); } }
+  .cg-dd[open] > summary { background: rgba(255, 255, 255, 0.16); }
+  .cg-chev { opacity: 0.7; transition: transform 200ms var(--ease-out); }
+  .cg-dd[open] .cg-chev { transform: rotate(180deg); }
+  .cg-pop { position: absolute; left: 0; top: calc(100% + 8px); width: min(340px, calc(100vw - 2 * var(--pad))); padding: 14px 16px 16px; border: 1px solid var(--glass-line); border-radius: calc(16px * var(--sq, 1)); background: var(--pop-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); }
+  .cg-pop b { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .cg-pop p { margin: 0; font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, 0.86); }
+  .cg-btn b { font-family: var(--f-head); font-weight: 700; }
+  .cg-btn > span:last-child { color: var(--muted); font-weight: 500; }
+  .cg-ico { display: inline-flex; }
+  /* Topp som på værsiden: logo + sted til venstre, Hva tar jeg på og Værvarsel og Del til høyre. */
+  .ch-brand { display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
+  .ch-bcity { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px; border: 1px solid rgba(255, 255, 255, 0.24); border-radius: calc(10px * var(--sq, 1)); background: rgba(255, 255, 255, 0.07); color: #fff; font-family: var(--f-head); font-size: 17px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background 160ms ease, border-color 160ms ease; }
+  .ch-bcity svg { opacity: 0.8; }
+  @media (hover: hover) { .ch-bcity:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.45); } }
+  .ch-hacts { display: flex; align-items: center; gap: 8px; }
+  .ch-acts { display: flex; align-items: center; }
+  .cg-btn > span:last-child { color: inherit; }
+  .ch-l-s { display: none; }
+  /* På telefon de samme tre tekstknappene i lik størrelse som på værsiden. */
+  @media (max-width: 560px) {
+    .ch-brand { flex: none; } .ch-hacts { margin-left: auto; gap: 4px; } .ch-bcity { display: none; }
+    .ch-hacts > .cg-dd > summary, .cg-btn, .ch-acts :global(.dl-btn) { box-sizing: border-box; width: 72px !important; height: 36px !important; padding: 0 6px !important; gap: 4px; justify-content: center; font-size: 14px !important; }
+    .cg-dd > summary > svg:first-child, .ch-acts :global(.dl-btn > svg) { display: none; }
+    .ch-acts :global(.dl-url) { display: inline !important; font-size: 14px; }
+    .ch-acts :global(.dl-url b) { font-weight: 600; color: #fff; }
+    .ch-l-f { display: none; } .ch-l-s { display: inline; }
+  }
+  .ch-crumbs { margin: 0 0 16px; font-size: 14px; color: var(--muted); }
+  .ch-crumbs a { color: var(--muted); text-decoration: none; } .ch-crumbs a:hover { color: #fff; text-decoration: underline; }
+  .ch-crumbs [aria-current] { color: var(--ink); }
+  /* Lite værvarsel i kortet (lenke til værsiden). */
+  .cg-wx { position: absolute; top: 16px; right: 18px; display: grid; gap: 8px; justify-items: end; padding: 10px 14px; border: 1px solid var(--glass-line); border-radius: calc(14px * var(--sq, 1)); background: rgba(255, 255, 255, 0.05); color: inherit; text-decoration: none; transition: background 160ms ease; }
+  @media (hover: hover) { .cg-wx:hover { background: rgba(255, 255, 255, 0.1); } }
+  .cg-wx-now { display: flex; align-items: center; gap: 8px; }
+  .cg-wx-now b { font-family: var(--f-head); font-size: 26px; line-height: 1; }
+  .cg-wx small { color: var(--muted); font-size: 13px; }
+  .cg-wx-days { display: flex; gap: 12px; }
+  .cg-wx-days > span { display: grid; justify-items: center; gap: 1px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .cg-wx-days b { font-family: var(--f-head); font-size: 14px; }
+  .cg-wx-days i { font-style: normal; color: var(--muted); font-size: 12px; }
+  @media (max-width: 760px) { .cg-wx { position: static; justify-items: start; margin-top: 4px; } }
+  .cg-date { margin: 8px 0 0; font-size: 15px; font-weight: 500; opacity: 0.8; }
+
+  /* "Når biter det": vurdering, neste periode (største tekst på siden), årsaker, fredning. */
+  .cg-hero { position: relative; display: grid; gap: 10px; margin: 0 0 28px; padding: 18px 20px 16px; border: 1px solid var(--glass-line); border-radius: calc(18px * var(--sq, 1)); background: var(--glass); }
+  .cg-score { display: flex; align-items: center; gap: 10px; margin: 0 !important; font-family: var(--f-head); font-size: 20px; }
+  .cg-score > span:last-child { color: var(--muted); font-family: var(--f-text); font-size: 15px; }
+  .cg-next { display: grid; gap: 2px; }
+  .cg-next em { font-style: normal; font-size: 14px; font-weight: 600; color: #9FE3CF; }
+  .cg-next strong { font-family: var(--f-head); font-size: clamp(40px, 7vw, 60px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .cg-next.minor strong { font-size: clamp(32px, 5vw, 44px); }
+  .cg-next > span { color: var(--muted); font-size: 15px; }
+  .cg-next small { color: var(--faint); font-size: 14px; }
+  .cg-next small:empty { display: none; }
+  .cg-hero .zj-why { margin: 2px 0 0; }
+  .cg-ban { justify-self: start; padding: 5px 12px; border: 1px solid rgba(245, 183, 168, 0.5); border-radius: 999px; background: rgba(245, 183, 168, 0.1); color: #F5B7A8; font-size: 14px; font-weight: 600; text-decoration: none; }
+  .cg-lead { margin: 4px 0 0 !important; font-size: 14.5px; color: var(--faint); max-width: 52em; }
+
+  .zv-lay { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 36px; align-items: start; }
+  :global(.lp-main h2[id]) { scroll-margin-top: 70px; }
+  .zv-main > h2:first-child { margin-top: 0; }
+  @media (max-width: 999px) { .zv-lay { display: block; } }
+  .zv-links li { margin: 6px 0; }
+  .zv-years { display: flex; flex-wrap: wrap; gap: 8px; }
+  .zv-years a { padding: 8px 16px; border: 1px solid #9FE3CF; border-radius: 10px; background: rgba(159, 227, 207, 0.1); color: #FFFFFF; font-weight: 600; text-decoration: none; }
+  .fzr { display: inline-flex; gap: 3px; white-space: nowrap; }
+  .fzr :global(.fz) { color: rgba(255, 255, 255, 0.16); }
+  .fzr :global(.fz.on) { color: #9FE3CF; }
+  /* På telefon datoen rett under overskriften, knappene under datoen. */
+  @media (max-width: 760px) { .cg { display: flex; flex-direction: column; } .cg-row { display: contents; } .cg-date { order: 1; margin-top: 6px; } .cg-acts { order: 2; margin-top: 12px; } }
+  @media (max-width: 560px) { .cg-btn > span:last-child { display: none; } .cg-hero { padding: 14px 14px 12px; } }
+</style>

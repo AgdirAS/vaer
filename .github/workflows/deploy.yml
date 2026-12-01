@@ -1,0 +1,110 @@
+# Publisering til vaer.agdir.no (Cloudflare Pages, prosjekt agdir-vaer): push til main og hver time kl. :25 → bun build
+# på runneren → scripts/pages.sh → wrangler pages deploy. Bygder og /data: _worker.js (deploy/pages/_worker.mjs + Astro-serverkode)
+# ved behov; /data henter live fra met.no; bygget laster dem ned fra vaer.agdir.no/data (scripts/data.sh) og legger dem inn i HTML.
+# GitHub cron hopper av og til over timer, så været i HTML kan være eldre; /data er alltid ferskt.
+# Secrets CLOUDFLARE_API_TOKEN (kun Pages Edit) og CLOUDFLARE_ACCOUNT_ID ligger i GitHub-miljøet `production`, der bare
+# grenen main får publisere (Settings → Environments). Uten dem går bygget gjennom, men publisering og kontroll hoppes over med en tydelig
+# melding. I forker (github.repository ≠ AgdirAS/vaer) hoppes publisering alltid over. Ingen pull_request-trigger: fremmed kode
+# ser aldri secrets. Prosjektnavn: vars.PAGES_PROJECT eller agdir-vaer. Se SECURITY.md.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '25 * * * *'
+  workflow_dispatch:
+
+# GITHUB_TOKEN kun lesetilgang: jobben trenger bare checkout.
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SITE: https://vaer.agdir.no
+  PAGES_PROJECT: ${{ vars.PAGES_PROJECT || 'agdir-vaer' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # I forker kun bygg (uten miljø og secrets); i originalen miljøet production med beskyttelse av grenen main.
+    environment: ${{ github.repository == 'AgdirAS/vaer' && 'production' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: bun install --frozen-lockfile
+
+      - name: Finnes Cloudflare-secrets
+        id: cf
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ "$GITHUB_REPOSITORY" != "AgdirAS/vaer" ]; then
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::Fork ($GITHUB_REPOSITORY): bygger, men publiserer ikke."
+          elif [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+            echo "::warning::Mangler CLOUDFLARE_API_TOKEN og/eller CLOUDFLARE_ACCOUNT_ID (Settings → Secrets → Actions). Bygger, men publiserer ikke."
+          fi
+
+      - name: Timens data
+        # Før første publisering finnes ikke vaer.agdir.no/data ennå: da bygges det uten data i HTML (src/lib/weather-text.ts).
+        continue-on-error: true
+        run: bash scripts/data.sh
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Timens OG-bilder (landskap, himmel, vær); hvis det mislykkes, brukes reservebildene i repoet.
+      - name: OG-bilder
+        continue-on-error: true
+        run: |
+          python -m pip install --quiet pillow
+          bun scripts/og-data.ts | python scripts/og.py
+
+      - name: Forrige sitemap-adresser
+        if: github.event_name == 'push' && steps.cf.outputs.ok == '1'
+        continue-on-error: true
+        run: bash scripts/sitemap-urls.sh > "$RUNNER_TEMP/sitemap-before.txt"
+
+      - name: Bygg
+        run: bun run build
+
+      - name: Publiser til Cloudflare Pages
+        if: steps.cf.outputs.ok == '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          bash scripts/pages.sh
+          cd dist && ../node_modules/.bin/wrangler pages deploy --project-name="$PAGES_PROJECT" --branch=main --commit-dirty=true
+
+      - name: Kontroller
+        if: steps.cf.outputs.ok == '1'
+        # Viser status for hver adresse; ny publisering kan ta noen sekunder å nå kanten, derfor opptil 5 forsøk.
+        run: |
+          ok=1
+          for p in / /nn /oslo /nn/oslo /sol /oslo/fiske /data/oslo.json; do
+            for i in 1 2 3 4 5; do
+              c=$(curl -s -o /dev/null -D h.txt -w '%{http_code}' "$SITE$p?ci=$GITHUB_RUN_ID")
+              [ "$c" = 200 ] && break; sleep 6
+            done
+            echo "$p $c $(grep -i 'x-vaer-cache' h.txt | tr -d '\r')"
+            [ "$c" = 200 ] || ok=0
+          done
+          [ $ok = 1 ]
+
+      - name: IndexNow
+        if: github.event_name == 'push' && steps.cf.outputs.ok == '1'
+        continue-on-error: true
+        run: bash scripts/indexnow.sh "$RUNNER_TEMP/sitemap-before.txt"

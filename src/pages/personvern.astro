@@ -1,0 +1,95 @@
+---
+// Personvernerklæring (GDPR art. 13, personopplysningsloven). vaer.agdir.no har ingen kontoer, skjemaer, informasjonskapsler eller analyse
+// (kontrollert i koden 2026-12-01: ingen gtag/plausible/beacon osv.); hosting kun Cloudflare Pages. nn: src/pages/nn/personvern.astro.
+import Legal from '../components/Legal.astro';
+import { CONTACT_EMAIL as mail, SELSKAP as s } from '../lib/contact';
+import { href, langOf, tx } from '../i18n';
+
+const L = langOf(Astro.url);
+const h = (p: string) => href(L, p);
+---
+<Legal
+  title="Personvernerklæring"
+  lead={tx(L, 'Kort sagt: ingen konto, ingen skjema, ingen sporing. Her er alt vi får vite om deg når du åpner siden.', 'Kort sagt: ingen konto, ingen skjema, inga sporing. Her er alt vi får vite om deg når du opnar sida.')}
+  description={tx(L, 'Personvernerklæring for vaer.agdir.no: hvilke tekniske data vi behandler, hvem vi deler dem med og hvilke rettigheter du har etter GDPR.', 'Personvernerklæring for vaer.agdir.no: kva tekniske data vi behandlar, kven vi deler dei med og kva rettar du har etter GDPR.')}
+  updated="1. desember 2026">
+  {L === 'nn' ? <>
+    <h2 id="ansvarleg">1. Behandlingsansvarleg</h2>
+    <p>Behandlingsansvarleg er {s.navn}, org.nr. {s.orgnr}, {s.adresse}. Spørsmål om personvern: <a href={`mailto:${mail}`}>{mail}</a>.</p>
+    <p>Erklæringa er òg informasjonen som personvernforordninga (GDPR) artikkel 13 krev, slik ho gjeld i Noreg gjennom personopplysningslova.</p>
+
+    <h2 id="kort">2. Kort fortalt</h2>
+    <ul>
+      <li>vaer.agdir.no kan brukast utan konto, og det finst ingen kontoar. Vi spør aldri om namn, e-post eller andre opplysningar.</li>
+      <li>Det er ingen analyseverktøy, reklame, tillegg frå sosiale medium, Google Fonts eller andre skript frå tredjepart. Skrifter, bilete og skript kjem frå vaer.agdir.no sjølv.</li>
+      <li>Delemenyen på bysidene har vanlege lenkjer til Facebook og WhatsApp. Du kjem dit berre om du trykkjer på lenkja, og då gjeld vilkåra deira.</li>
+      <li>Vi set ingen informasjonskapslar; i nettlesaren hugsar vi berre nokre av vala dine (sjå <a href={h('/informasjonskapsler')}>informasjonskapslar</a>).</li>
+      <li>Vêrmeldinga lastar sida frå vaer.agdir.no. Funksjonen vår hos Cloudflare hentar ho frå Meteorologisk institutt utan opplysningar om deg, så nettlesaren din har ikkje kontakt med MET Norway. Det same gjeld målingane frå NIBIO-stasjonane: dei hentar vi berre når du trykkjer på «Vis målingar».</li>
+    </ul>
+
+    <h2 id="data">3. Kva opplysningar vi behandlar</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Når</th><th>Kva opplysningar</th><th>Føremål og rettsleg grunnlag</th><th>Kor lenge</th></tr></thead>
+      <tbody>
+        <tr><td>Du opnar ei side</td><td>IP-adresse, tidspunkt, side, nettlesarnamn (User-Agent), tilvisande side</td><td>For å levere sida og verne mot åtak (til dømes avgrense for mange førespurnader). Berettiga interesse (GDPR art. 6 nr. 1 bokstav f).</td><td>Vi lagrar ikkje loggar sjølve. Cloudflare behandlar dei kort etter sine vilkår; vi ser berre samla statistikk utan IP-adresser</td></tr>
+        <tr><td>Du trykkjer «næraste stad»</td><td>Posisjonen din, berre om du tillèt det i nettlesaren</td><td>Næraste stad blir rekna ut i nettlesaren. Koordinatane blir ikkje sende til nokon tenar og ikkje lagra. Samtykket ditt i nettlesaren.</td><td>Blir ikkje lagra</td></tr>
+        <tr><td>Du sender oss e-post</td><td>E-postadresse, namn, innhald</td><td>For å svare deg. Berettiga interesse.</td><td>Inntil 2 år etter at saka er avslutta, så langt bokføringsreglar ikkje krev lenger</td></tr>
+      </tbody>
+    </table></div>
+    <p>Vi lagar ingen profilar og tek ingen automatiserte avgjerder om personar.</p>
+
+    <h2 id="databehandlarar">4. Kven vi deler opplysningar med</h2>
+    <p>Vi sel ikkje opplysningar. Tekniske data blir berre behandla av denne leverandøren på våre vegner:</p>
+    <ul>
+      <li><strong>Cloudflare, Inc.</strong> (databehandlar): drift av sida (Cloudflare Pages og Workers), levering, mellomlagring og vern mot åtak (DDoS, avgrensing av førespurnader). Cloudflare behandlar IP-adressa di og data om førespurnaden på våre vegner etter databehandlaravtalen sin.</li>
+    </ul>
+    <p>Vi har ingen eigen tenar og lagrar ikkje IP-adresser eller andre opplysningar om besøkjande sjølve. Vêrmeldinga hentar Cloudflare frå Meteorologisk institutt (api.met.no) utan IP-adressa di eller andre opplysningar om deg: met.no ser berre ein førespurnad frå Cloudflare med namnet på sida vår.</p>
+    <p>Cloudflare er eit amerikansk selskap, så data kan bli overførte til USA. Selskapet er sertifisert under EU-US Data Privacy Framework, og databehandlaravtalen inneheld EU-kommisjonen sine standardkontraktsklausular. Vi kan òg gje ut opplysningar til styresmakter når lova krev det.</p>
+
+    <h2 id="rettar">5. Rettane dine</h2>
+    <p>Du har rett til innsyn i opplysningane vi har om deg og til å få ein kopi, til retting og sletting, til avgrensa behandling, til å protestere mot behandling som byggjer på berettiga interesse, og til å trekkje tilbake samtykke. Sidan vi ikkje lagrar opplysningar om besøkjande, har vi som regel ingenting om deg, utanom e-postar du har sendt oss.</p>
+    <p>Skriv til <a href={`mailto:${mail}`}>{mail}</a>; vi svarar innan ein månad. Du kan klage til <a href="https://www.datatilsynet.no/" rel="noopener">Datatilsynet</a>, men vi set pris på om du tek kontakt med oss først.</p>
+
+    <h2 id="endringar">6. Endringar</h2>
+    <p>Kjem det noko nytt på sida som gjeld personopplysningar, oppdaterer vi erklæringa. Den nye versjonen gjeld frå ho blir publisert her.</p>
+  </> : <>
+    <h2 id="ansvarlig">1. Behandlingsansvarlig</h2>
+    <p>Behandlingsansvarlig er {s.navn}, org.nr. {s.orgnr}, {s.adresse}. Spørsmål om personvern: <a href={`mailto:${mail}`}>{mail}</a>.</p>
+    <p>Erklæringen er også informasjonen som personvernforordningen (GDPR) artikkel 13 krever, slik den gjelder i Norge gjennom personopplysningsloven.</p>
+
+    <h2 id="kort">2. Kort fortalt</h2>
+    <ul>
+      <li>vaer.agdir.no kan brukes uten konto, og det finnes ingen kontoer. Vi spør aldri om navn, e-post eller andre opplysninger.</li>
+      <li>Det er ingen analyseverktøy, reklame, tillegg fra sosiale medier, Google Fonts eller andre skript fra tredjepart. Skrifter, bilder og skript kommer fra vaer.agdir.no selv.</li>
+      <li>Delemenyen på bysidene har vanlige lenker til Facebook og WhatsApp. Du kommer dit bare hvis du trykker på lenken, og da gjelder deres vilkår.</li>
+      <li>Vi setter ingen informasjonskapsler; i nettleseren husker vi bare noen av valgene dine (se <a href={h('/informasjonskapsler')}>informasjonskapsler</a>).</li>
+      <li>Værvarselet laster siden fra vaer.agdir.no. Funksjonen vår hos Cloudflare henter det fra Meteorologisk institutt uten opplysninger om deg, så nettleseren din har ikke kontakt med MET Norway. Det samme gjelder målingene fra NIBIO-stasjonene: dem henter vi bare når du trykker på «Vis målinger».</li>
+    </ul>
+
+    <h2 id="data">3. Hvilke opplysninger vi behandler</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Når</th><th>Hvilke opplysninger</th><th>Formål og rettslig grunnlag</th><th>Hvor lenge</th></tr></thead>
+      <tbody>
+        <tr><td>Du åpner en side</td><td>IP-adresse, tidspunkt, side, nettlesernavn (User-Agent), henvisende side</td><td>For å levere siden og beskytte mot angrep (for eksempel begrense for mange forespørsler). Berettiget interesse (GDPR art. 6 nr. 1 bokstav f).</td><td>Vi lagrer ikke logger selv. Cloudflare behandler dem kortvarig etter sine vilkår; vi ser bare samlet statistikk uten IP-adresser</td></tr>
+        <tr><td>Du trykker «nærmeste sted»</td><td>Posisjonen din, bare hvis du tillater det i nettleseren</td><td>Nærmeste sted beregnes i nettleseren. Koordinatene sendes ikke til noen server og lagres ikke. Ditt samtykke i nettleseren.</td><td>Lagres ikke</td></tr>
+        <tr><td>Du sender oss e-post</td><td>E-postadresse, navn, innhold</td><td>For å svare deg. Berettiget interesse.</td><td>Inntil 2 år etter at saken er avsluttet, så langt bokføringsregler ikke krever lenger</td></tr>
+      </tbody>
+    </table></div>
+    <p>Vi lager ingen profiler og tar ingen automatiserte avgjørelser om personer.</p>
+
+    <h2 id="databehandlere">4. Hvem vi deler opplysninger med</h2>
+    <p>Vi selger ikke opplysninger. Tekniske data behandles bare av denne leverandøren på våre vegne:</p>
+    <ul>
+      <li><strong>Cloudflare, Inc.</strong> (databehandler): drift av siden (Cloudflare Pages og Workers), levering, mellomlagring og beskyttelse mot angrep (DDoS, begrensning av forespørsler). Cloudflare behandler IP-adressen din og data om forespørselen på våre vegne etter sin databehandleravtale.</li>
+    </ul>
+    <p>Vi har ingen egen server og lagrer ikke IP-adresser eller andre opplysninger om besøkende selv. Værvarselet henter Cloudflare fra Meteorologisk institutt (api.met.no) uten IP-adressen din eller andre opplysninger om deg: met.no ser bare en forespørsel fra Cloudflare med navnet på siden vår.</p>
+    <p>Cloudflare er et amerikansk selskap, så data kan bli overført til USA. Selskapet er sertifisert under EU-US Data Privacy Framework, og databehandleravtalen inneholder EU-kommisjonens standardkontraktsklausuler. Vi kan også utlevere opplysninger til myndigheter når loven krever det.</p>
+
+    <h2 id="rettigheter">5. Dine rettigheter</h2>
+    <p>Du har rett til innsyn i opplysningene vi har om deg og til å få en kopi, til retting og sletting, til begrenset behandling, til å protestere mot behandling som bygger på berettiget interesse, og til å trekke tilbake samtykke. Siden vi ikke lagrer opplysninger om besøkende, har vi som regel ingenting om deg, bortsett fra e-poster du har sendt oss.</p>
+    <p>Skriv til <a href={`mailto:${mail}`}>{mail}</a>; vi svarer innen en måned. Du kan klage til <a href="https://www.datatilsynet.no/" rel="noopener">Datatilsynet</a>, men vi setter pris på om du tar kontakt med oss først.</p>
+
+    <h2 id="endringer">6. Endringer</h2>
+    <p>Kommer det noe nytt på siden som gjelder personopplysninger, oppdaterer vi erklæringen. Den nye versjonen gjelder fra den publiseres her.</p>
+  </>}
+</Legal>

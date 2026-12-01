@@ -1,0 +1,143 @@
+---
+// Norgeskart med steder fra src/data/places/ (de med `map`) (på forsiden): fastlandet og Svalbard som innfelt øverst til venstre
+// (projeksjon src/data/map-projection.ts). Temperaturer og ikoner settes inn av sidens skript (src/lib/map-pins.ts)
+// fra /data/summary.json.
+import { places } from '../data/places';
+import { BOX, INSET, project } from '../data/map-projection';
+import { lakes, neighbours, norway, rivers } from '../data/map-outline';
+import { href, langOf } from '../i18n';
+import { t } from '../i18n/home';
+
+interface Props { current?: string; explore?: boolean; relief?: boolean }
+// relief: farget relieff i bakgrunnen (public/img/map-no.webp fra scripts/relief.py, samme projeksjon).
+// explore: ved å føre musen (eller trykke) over kartet vises nærmeste bosted (src/lib/map-explore.ts).
+const { current, explore = false, relief = false } = Astro.props;
+const L = langOf(Astro.url);
+const T = t(L);
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
+---
+<div class:list={['nomap', { 'nomap-explore': explore, 'nomap-relief': relief }]} style={`aspect-ratio: ${BOX.w} / ${BOX.h}`} data-nomap data-explore={explore ? '' : undefined} role="group" aria-label={T.mapAria}>
+  {relief && <img class="nomap-relief-img" src={`/img/map-no-${BOX.w}.webp`} srcset={`/img/map-no-${BOX.w}.webp ${BOX.w}w, /img/map-no.webp ${BOX.w * 2}w`} sizes="(max-width: 900px) 100vw, 50vw" width={BOX.w} height={BOX.h} alt="" aria-hidden="true" fetchpriority="high" decoding="async" />}
+  <svg viewBox={`0 0 ${BOX.w} ${BOX.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <path class="nomap-nb" d={neighbours} />
+    <path class="nomap-land" d={norway} />
+    <path class="nomap-water" d={lakes} />
+    <path class="nomap-river" d={rivers} />
+    <rect class="nomap-inset" x={INSET.x} y={INSET.y} width={INSET.w} height={INSET.h} rx="6" />
+    <text class="nomap-inset-name" x={INSET.x + 10} y={INSET.y + INSET.h - 10}>{T.svalbard}</text>
+    <text class="nomap-sea" x="150" y="560">{T.seas.north}</text>
+  </svg>
+  <ol class="nomap-pins">
+    {places.map((p) => {
+      const [x, y] = project(p.lat, p.lon);
+      return (
+        <li class:list={['pin', `side-${p.side ?? 'r'}`, { 'pin-big': p.big, 'pin-on': p.slug === current }]} style={`left:${pct(x, BOX.w)};top:${pct(y, BOX.h)}`} data-slug={p.slug} data-side={p.side ?? 'r'}>
+          <a href={href(L, `/${p.slug}`)}>
+            <span class="vh">{T.wxIn(p.loc)}</span>
+            <span class="pin-dot" aria-hidden="true"></span>
+            <span class="pin-chip">
+              <span class="pin-ico" data-ico></span>
+              <span class="pin-t" data-t>–</span>
+              <span class="pin-name">{p.name}</span>
+            </span>
+          </a>
+        </li>
+      );
+    })}
+  </ol>
+  {explore && (
+    <a class="probe" data-probe hidden>
+      <span class="probe-dot" aria-hidden="true"></span>
+      <span class="probe-chip"><b data-probe-n></b><small data-probe-s></small></span>
+    </a>
+  )}
+</div>
+
+{explore && <script>
+  import { exploreMap } from '../lib/map-explore';
+  for (const el of document.querySelectorAll<HTMLElement>('[data-explore]')) exploreMap(el);
+</script>}
+
+<style>
+  .nomap { position: relative; width: 100%; --land: #1E3A43; --nb: rgba(255, 255, 255, 0.05); --edge: rgba(255, 255, 255, 0.55); --water: #0E1F25; }
+  .nomap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .nomap-nb { fill: var(--nb); stroke: rgba(255, 255, 255, 0.12); stroke-width: 0.8; }
+  .nomap-land { fill: var(--land); stroke: var(--edge); stroke-width: 0.9; stroke-linejoin: round; }
+  .nomap-water { fill: var(--water); }
+  .nomap-river { fill: none; stroke: rgba(160, 205, 225, 0.45); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; }
+  .nomap-inset { fill: none; stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; }
+  .nomap-inset-name { fill: rgba(255, 255, 255, 0.55); font-family: var(--f-text); font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .nomap-sea { fill: rgba(255, 255, 255, 0.3); font-family: var(--f-text); font-size: 17px; font-style: italic; letter-spacing: 0.04em; }
+
+  .nomap-pins { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+  .pin { position: absolute; width: 0; height: 0; }
+  .pin a { position: absolute; left: 0; top: 0; display: flex; align-items: center; color: inherit; text-decoration: none; transform: translate(-5px, -50%); -webkit-tap-highlight-color: transparent; }
+  /* Trykkflate rundt punktet: på mobil er små steder 7px-punkter, og de treffes ikke med fingeren. */
+  .pin a::before { content: ''; position: absolute; left: -12px; top: 50%; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; }
+  .side-l a::before { left: auto; right: -12px; }
+  .side-b a::before, .side-t a::before { left: 50%; margin-left: -15px; }
+  .side-b a::before { top: -10px; margin-top: 0; }
+  .side-t a::before { top: auto; bottom: -10px; margin-top: 0; }
+  .pin-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; corner-shape: round; background: #FFFFFF; box-shadow: 0 0 0 2px rgba(9, 18, 24, 0.55); }
+  .pin-chip { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 3px 9px 3px 6px; border-radius: calc(9px * var(--sq, 1)); background: rgba(255, 255, 255, 0.94); color: #14171C; text-shadow: none; box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.6); white-space: nowrap; font-size: 13px; line-height: 1.2; transform-origin: left center; transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+  /* Merket vokser fra sin egen punktkant, ikke fra sentrum. */
+  .side-l .pin-chip { transform-origin: right center; }
+  .side-b .pin-chip { transform-origin: center top; }
+  .side-t .pin-chip { transform-origin: center bottom; }
+  .pin-ico { display: inline-flex; color: #3A4049; }
+  .pin-ico:empty { display: none; }
+  .pin-t { font-family: var(--f-head); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .pin-name { color: #545B66; font-size: 12px; font-weight: 500; }
+  .pin:not(.pin-big) .pin-name { display: none; }
+  .pin:not(.pin-big) .pin-chip { padding: 2px 7px 2px 4px; }
+  .pin:not(.pin-big) .pin-t { font-size: 13px; }
+  .side-l a { flex-direction: row-reverse; transform: translate(calc(-100% + 5px), -50%); }
+  .side-l .pin-chip { margin: 0 6px 0 0; }
+  .side-b a { flex-direction: column; transform: translate(-50%, -5px); }
+  .side-b .pin-chip { margin: 5px 0 0; }
+  .side-t a { flex-direction: column-reverse; transform: translate(-50%, calc(-100% + 5px)); }
+  .side-t .pin-chip { margin: 0 0 5px; }
+  @media (hover: hover) {
+    .pin a:hover .pin-chip { transform: scale(1.06); background: #FFFFFF; }
+    .pin a:hover .pin-name { display: inline; }
+  }
+  .pin a:focus-visible .pin-chip { transform: scale(1.06); background: #FFFFFF; }
+  .pin a:active .pin-chip { transform: scale(0.97); }
+  .pin-dot { transition: transform 160ms var(--ease-out); }
+  .pin a:active .pin-dot { transform: scale(1.3); }
+  /* Synlige merker over andre stedspunkter. */
+  .pin-up { z-index: 1; }
+  .pin:hover, .pin:focus-within { z-index: 5; }
+  /* Ikke plass (layoutPins i src/lib/map-pins.ts): merket er skjult, men målbart; vises ved hover eller fokus. */
+  .pin-hide:not(:hover):not(:focus-within) .pin-chip { visibility: hidden; }
+  .pin-on .pin-chip { background: var(--accent); color: #FFFFFF; }
+  .pin-on .pin-name, .pin-on .pin-ico { color: rgba(255, 255, 255, 0.85); }
+  .pin-on .pin-dot { background: var(--accent); box-shadow: 0 0 0 3px #FFFFFF; }
+
+  /* På mobil: bare store byer med merke, de andre som punkter. */
+  @media (max-width: 720px) {
+    .pin:not(.pin-big):not(.pin-on) .pin-chip { display: none; }
+    .pin:not(.pin-big):not(.pin-on) .pin-dot { width: 7px; height: 7px; }
+    .pin-big .pin-name { display: none; }
+    .pin-chip { padding: 2px 6px 2px 4px; font-size: 12px; }
+    .pin-t { font-size: 13px; }
+    .nomap-sea { display: none; }
+  }
+
+  .nomap-explore { cursor: crosshair; }
+  .nomap-explore .pin a { cursor: pointer; }
+  .probe { position: absolute; z-index: 4; width: 0; height: 0; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .probe-dot { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; background: #FFE7A8; box-shadow: 0 0 0 2px rgba(9, 18, 24, 0.6), 0 0 0 7px rgba(255, 231, 168, 0.18); }
+  .probe-chip { position: absolute; left: 10px; top: 0; transform: translateY(-50%); display: flex; flex-direction: column; padding: 4px 10px 5px; border-radius: calc(9px * var(--sq, 1)); background: rgba(10, 24, 30, 0.9); border: 1px solid var(--glass-line); backdrop-filter: blur(8px); white-space: nowrap; text-shadow: none; line-height: 1.25; pointer-events: auto; }
+  .probe-l .probe-chip { left: auto; right: 10px; }
+  .probe-chip b { font-family: var(--f-head); font-size: 14px; font-weight: 600; }
+  .probe-chip small { font-size: 11.5px; color: var(--muted); }
+  .probe[data-touch] .probe-chip b::after { content: ' ›'; color: var(--accent); }
+  /* Med relieff: fargene kommer fra bildet, SVG bare grenser, elver og innfeltets ramme. */
+  .nomap-relief .nomap-nb, .nomap-relief .nomap-land, .nomap-relief .nomap-water { fill: transparent; }
+  .nomap-relief .nomap-nb { stroke: none; }
+  .nomap-relief .nomap-land { stroke: rgba(255, 240, 210, 0.45); stroke-width: 0.7; }
+  .nomap-relief .nomap-river { stroke: rgba(40, 80, 96, 0.75); }
+  .nomap-relief-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; filter: saturate(0.95); }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

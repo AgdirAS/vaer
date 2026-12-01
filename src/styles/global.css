@@ -1,0 +1,88 @@
+:root {
+  --night: #0B1A1F;
+  --ink: #FFFFFF;
+  --muted: rgba(255, 255, 255, 0.72);
+  --faint: rgba(255, 255, 255, 0.55);
+  --accent: #C8283F;
+  --glass: rgba(8, 20, 26, 0.55);
+  --glass-line: rgba(255, 255, 255, 0.14);
+  --f-head: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --f-text: 'Figtree Variable', system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --pad: clamp(16px, 3.5vw, 56px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--night); }
+body { margin: 0; min-height: 100svh; background: var(--night); color: var(--ink); font-family: var(--f-text); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid #FFE7A8; outline-offset: 3px; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Tidsglidebryter: 32px høy berøringsflate, 4px spor med tilbakelagt del (--p 0…1), 18px håndtak
+   som vokser når det tas tak i. Plasseringen av markørene (WeatherPage.astro) forutsetter et 18px håndtak. */
+input[type='range'] { -webkit-appearance: none; appearance: none; height: 32px; margin: 0; background: transparent; cursor: pointer; touch-action: none; --p: 0; --p0: 0; }
+input[type='range']::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.08) calc((9px + (100% - 18px) * var(--p0)) * min(1, var(--p0) * 1000)), var(--range-fill, rgba(255, 255, 255, 0.85)) 0 calc(9px + (100% - 18px) * var(--p)), rgba(255, 255, 255, 0.22) 0); }
+input[type='range']::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.08) calc((9px + (100% - 18px) * var(--p0)) * min(1, var(--p0) * 1000)), var(--range-fill, rgba(255, 255, 255, 0.85)) 0 calc(9px + (100% - 18px) * var(--p)), rgba(255, 255, 255, 0.22) 0); }
+input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.06); transition: transform 160ms var(--ease-out); }
+input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 160ms var(--ease-out); }
+input[type='range']:active::-webkit-slider-thumb { transform: scale(1.25); }
+input[type='range']:active::-moz-range-thumb { transform: scale(1.25); }
+input[type='range']:focus-visible { outline: none; }
+input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #FFE7A8; }
+input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #FFE7A8; }
+
+/* Respons på trykk: gir seg litt ved berøring. */
+.press { transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+.press:active { transform: scale(0.97); }
+
+@supports (corner-shape: squircle) {
+  :root { --sq: 1.6; }
+  :where(*, *::before, *::after) { corner-shape: squircle; }
+}
+
+.wi-sun { color: #F2B544; }
+.wi-rain { color: #8CC2EE; }
+.wi-snow { color: #CFE6F7; }
+.wi-bolt { color: #F2B544; }
+
+/* Sifferhjul (src/lib/roll.ts): kolonnen 0–9 glir til det nye sifferet, kantene toner ut. */
+.roll { display: inline-flex; align-items: flex-start; font-variant-numeric: tabular-nums; }
+.roll-c, .roll-d, .roll-s > span { display: block; height: 1.1em; line-height: 1.1em; }
+.roll-c { white-space: pre; }
+.roll-d { overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.roll-s { display: flex; flex-direction: column; text-align: center; transition: transform 700ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .roll-s { transition: none; } }
+
+/* «Søk etter bosted»-hint ved valgknappen i tittelen (HomeMap.astro, WeatherPage.astro): stort merke med pil mot knappen.
+   På PC til høyre for knappen, på telefon under den. Vises, beveger seg 3×; blir stående på forsiden, forsvinner på bysidene (.mk-hint-go). */
+.mk-hint { position: absolute; z-index: 5; left: calc(100% + 14px); top: 50%; translate: 0 -50%; display: inline-flex; align-items: center; padding: 7px 14px 7px 12px; border-radius: 10px; background: #FFFFFF; color: #14171C; font-family: var(--f-text); font-size: 17px; font-weight: 700; letter-spacing: 0; line-height: 1.2; white-space: nowrap; text-shadow: none; box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.6); pointer-events: auto; animation: mk-hint-in 300ms var(--ease-out) 300ms both, mk-hint-nudge 640ms ease-in-out 700ms 3; }
+.mk-hint::before { content: ''; position: absolute; right: 100%; top: 50%; margin-top: -7px; border: 7px solid transparent; border-right-color: #FFFFFF; border-left-width: 0; }
+.mk-hint-go { animation: mk-hint-in 300ms var(--ease-out) 300ms both, mk-hint-nudge 640ms ease-in-out 700ms 3, mk-hint-out 400ms ease 2700ms forwards; }
+@keyframes mk-hint-in { from { opacity: 0; transform: translateX(10px); } }
+@keyframes mk-hint-nudge { 50% { transform: translateX(10px); } }
+@keyframes mk-hint-out { to { opacity: 0; visibility: hidden; transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .mk-hint { animation: none; }
+  .mk-hint-go { animation: mk-hint-out 1ms linear 3000ms forwards; }
+}
+/* På bysidene står det knapper ved siden av byen ("Hva ta på", "Fiske"): hintet ligger under byen, slik at de ikke dekkes. */
+.mk-hint-go { left: 0; top: calc(100% + 11px); translate: none; font-size: 15px; padding: 6px 12px; }
+.mk-hint-go::before { right: auto; left: 16px; top: auto; bottom: 100%; margin-top: 0; border: 7px solid transparent; border-bottom-color: #FFFFFF; border-top-width: 0; }
+@media (max-width: 560px) {
+  .mk-hint { left: 0; top: calc(100% + 11px); translate: none; font-size: 14px; padding: 6px 11px; }
+  .mk-hint::before { right: auto; left: 16px; top: auto; bottom: 100%; margin-top: 0; border: 7px solid transparent; border-bottom-color: #FFFFFF; border-top-width: 0; }
+}
+
+/* Glassflate (knapper, kort) på alle sider. */
+.glass { background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+/* Popup-vinduer over landskapet: nesten ugjennomsiktige, slik at teksten under ikke skinner gjennom. */
+:root { --pop-bg: rgba(12, 22, 30, 0.93); }
+/* Fiskevurderingschip (svak / middels / god / svært god): farge og ord, ikke bare fiskeikoner. */
+.cs { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+.cs1 { background: rgba(245, 183, 168, 0.14); color: #F5B7A8; }
+.cs2 { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.86); }
+.cs3 { background: rgba(159, 227, 207, 0.18); color: #9FE3CF; }
+.cs4 { background: #9FE3CF; color: #0B3A2C; }

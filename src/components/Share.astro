@@ -1,0 +1,105 @@
+---
+// Deling: synlig kort adresse (vaer.agdir.no/<slug>, nn: vaer.agdir.no/nn/<slug>), klikk på mobil åpner systemets deling (FB, Messenger,
+// WhatsApp…), på PC menyen "Kopier lenke" / Facebook. Uten FB SDK og informasjonskapsler: Facebook er en vanlig lenke.
+// Delt adresse får ?s=<ÅÅMMDDTT time> (og valgt tid &t=…): siden har ikke og:url, så FB hurtigbufrer etter denne adressen og henter hver
+// time et ferskt kort (OG-bilde med denne timens landskap og vær, scripts/og.py).
+// `text` — delingstekst for tekstsider (ellers fra landskapet: temperatur og vær).
+// `label` — knappetekst i stedet for adressen (på tekstsider "Del").
+import { href, langOf } from '../i18n';
+import { dl } from '../i18n/weather';
+interface Props { slug: string; name: string; text?: string; label?: string }
+const { slug, name, text, label } = Astro.props;
+const L = langOf(Astro.url), T = dl(L);
+const pageUrl = `https://vaer.agdir.no${href(L, `/${slug}`)}`;
+---
+<div class="dl" data-share={slug} data-name={name} data-text={text}>
+  <button type="button" class="dl-btn glass press" data-share-btn aria-haspopup="menu" aria-expanded="false" title={T.title}>
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    {label ? <span class="dl-url"><b>{label}</b></span> : <span class="dl-url">vaer.agdir.no/{L === 'nn' ? 'nn/' : ''}<b>{slug}</b></span>}
+  </button>
+  <div class="dl-menu glass" data-share-menu role="menu" hidden>
+    <button type="button" role="menuitem" data-share-copy>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span data-share-copy-l>{T.copy}</span>
+    </button>
+    <a role="menuitem" data-share-fb href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}`} target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4a21 21 0 0 0-2.4-.1c-2.4 0-4 1.4-4 4.1v2.1H7.6v3h2.6V21" fill="currentColor"/></svg>
+      <span>Facebook</span>
+    </a>
+    <a role="menuitem" data-share-wa href={`https://wa.me/?text=${encodeURIComponent(pageUrl)}`} target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 19.5l1.1-3.9A8 8 0 1 1 8.6 18.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.2 8.6c.2-.4.6-.4.8-.1l.8 1.6c.1.3 0 .5-.2.7l-.4.4c.4 1 1.3 1.9 2.4 2.4l.4-.4c.2-.2.5-.3.7-.2l1.6.8c.3.2.3.6-.1.8-.6.6-1.4.8-2.2.5a7 7 0 0 1-4.2-4.2c-.2-.8 0-1.6.4-2.3z" fill="currentColor"/></svg>
+      <span>WhatsApp</span>
+    </a>
+  </div>
+</div>
+
+<script>
+  import { href, langOf } from '../i18n';
+  import { dl } from '../i18n/weather';
+  const L = langOf(location), T = dl(L);
+  // ÅÅMMDDTT etter UTC: samme time som versjonen av OG-bildet (Base.astro).
+  const hourKey = () => new Date().toISOString().slice(2, 13).replace(/\D/g, '');
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-share]')) {
+    const slug = root.dataset.share!;
+    const btn = root.querySelector<HTMLButtonElement>('[data-share-btn]')!;
+    const menu = root.querySelector<HTMLElement>('[data-share-menu]')!;
+    const copyL = root.querySelector<HTMLElement>('[data-share-copy-l]')!;
+    // Hvis glidebryteren står på en annen tid (?t=…, WeatherPage.astro), deles den.
+    const url = () => {
+      const t = new URLSearchParams(location.search).get('t');
+      return `https://vaer.agdir.no${href(L, `/${slug}`)}?s=${hourKey()}${t ? `&t=${encodeURIComponent(t).replace(/%3A/g, ':')}` : ''}`;
+    };
+    const text = () => {
+      if (root.dataset.text) return root.dataset.text;
+      const t = document.querySelector('[data-temp]')?.textContent?.trim();
+      const w = document.querySelector('[data-what]')?.textContent?.trim();
+      return t ? `${root.dataset.name}: ${t}${w ? `, ${w}` : ''}` : T.weather(root.dataset.name ?? '');
+    };
+
+    const open = (on: boolean) => {
+      menu.hidden = !on;
+      btn.setAttribute('aria-expanded', String(on));
+      if (on) {
+        root.querySelector<HTMLAnchorElement>('[data-share-fb]')!.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url())}`;
+        root.querySelector<HTMLAnchorElement>('[data-share-wa]')!.href = `https://wa.me/?text=${encodeURIComponent(`${text()} ${url()}`)}`;
+        copyL.textContent = T.copy;
+      }
+    };
+
+    btn.addEventListener('click', async () => {
+      // På mobil systemets deling (der finnes FB, Messenger, WhatsApp m.fl.); på PC egen meny.
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        try { await navigator.share({ title: document.title, text: text(), url: url() }); } catch { /* avbrutt */ }
+        return;
+      }
+      open(menu.hidden !== false);
+    });
+
+    root.querySelector('[data-share-copy]')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(url());
+        copyL.textContent = T.copied;
+        setTimeout(() => open(false), 900);
+      } catch {
+        copyL.textContent = url();
+      }
+    });
+    menu.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+    document.addEventListener('click', (e) => { if (!menu.hidden && !root.contains(e.target as Node)) open(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
+  }
+</script>
+
+<style>
+  .dl { position: relative; }
+  .dl-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; border-radius: calc(11px * var(--sq, 1)); cursor: pointer; font-weight: 500; font-size: 15px; color: var(--muted); }
+  .dl-btn svg { color: var(--ink); flex: none; }
+  .dl-url b { color: var(--ink); font-weight: 600; }
+  @media (hover: hover) { .dl-btn:hover { background: rgba(20, 40, 50, 0.7); } }
+  .dl-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 200px; padding: 6px; border-radius: calc(14px * var(--sq, 1)); background: rgba(10, 24, 32, 0.92); text-shadow: none; display: flex; flex-direction: column; }
+  .dl-menu[hidden] { display: none; }
+  .dl-menu > * { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: calc(9px * var(--sq, 1)); background: none; color: var(--ink); font: inherit; font-weight: 500; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+  .dl-menu > *:hover, .dl-menu > *:focus-visible { background: rgba(255, 255, 255, 0.1); }
+  @media (max-width: 560px) { .dl-url { display: none; } .dl-btn { height: 34px; padding: 0 8px; } }
+</style>

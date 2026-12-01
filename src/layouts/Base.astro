@@ -1,0 +1,70 @@
+---
+// Fontene er selvhostet (@fontsource), ikke fra Google Fonts.
+import '@fontsource-variable/bricolage-grotesque/wght.css';
+import '@fontsource-variable/figtree/wght.css';
+import '../styles/global.css';
+import Install from '../components/Install.astro';
+import { HTML_LANG, href, langOf, OG_LOCALE } from '../i18n';
+import { SITE_NAME, t } from '../i18n/common';
+
+interface Props {
+  title: string; description: string; image?: string; jsonld?: Record<string, unknown>[];
+  /** Tittel for delingskortet (FB m.fl.), hvis den skal avvike fra <title>. */
+  ogTitle?: string;
+  /** false: uten og:url, slik at FB cacher på den delte adressen (bysider deles med ?s=<time>, se Share.astro). */
+  ogUrl?: boolean;
+  /** false: uten hreflang-lenker (404). */
+  alternates?: boolean;
+}
+const { title, description, image = '/img/og.jpg', jsonld = [], ogTitle = title, ogUrl = true, alternates = true } = Astro.props;
+const L = langOf(Astro.url);
+// Nettstedsnavnet legges på her, ett sted for alle sider (sidene sender bare sin egen del).
+const brand = (s: string) => `${s} · ${t(L).siteName}`;
+// build.format 'file' bygger /oslo.html, men Pages viser den som /oslo (det samme gjør sitemap.xml): canonical uten .html.
+const path = Astro.url.pathname.replace(/(\/index)?(\.html)?\/?$/, '') || '/';
+const canonical = new URL(href(L, path), Astro.site);
+// Samme side på begge språk (nb i roten, nn under /nn); x-default = bokmål.
+const alt = { nb: new URL(href('nb', path), Astro.site).href, nn: new URL(href('nn', path), Astro.site).href };
+// OG-bildene tegnes på nytt hver time (scripts/og.py): versjon i adressen, slik at FB og Cloudflare ikke beholder det gamle.
+const imageUrl = new URL(`${image}?v=${new Date().toISOString().slice(0, 13).replace(/\D/g, '')}`, Astro.site).href;
+---
+<!doctype html>
+<html lang={HTML_LANG[L]}>
+  <head>
+    <meta charset="utf-8" />
+    {/* Kun `bun dev`: en side som ikke er en iframe åpnes via /dev (PC og telefon side om side). Uten ramme: ?solo (i denne fanen). */}
+    {import.meta.env.DEV && <script is:inline set:html={`try { if (window.top === window) { var q = new URLSearchParams(location.search); if (q.has('solo')) sessionStorage.setItem('vaer-solo', '1'); if (!sessionStorage.getItem('vaer-solo')) location.replace('/dev?p=' + encodeURIComponent(location.pathname + location.search + location.hash)); } } catch (e) {}`} />}
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0B1A1F" />
+    <title>{brand(title)}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical.href} />
+    {alternates && <><link rel="alternate" hreflang="nb" href={alt.nb} /><link rel="alternate" hreflang="nn" href={alt.nn} /><link rel="alternate" hreflang="x-default" href={alt.nb} /></>}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {/* PWA kun med manifest (uten service worker): kan legges til på startskjermen, men lastes alltid friskt. */}
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content={t(L).appTitle} />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content={OG_LOCALE[L]} />
+    <meta property="og:locale:alternate" content={OG_LOCALE[L === 'nn' ? 'nb' : 'nn']} />
+    <meta property="og:title" content={brand(ogTitle)} />
+    <meta property="og:description" content={description} />
+    {ogUrl && <meta property="og:url" content={canonical.href} />}
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+    {jsonld.length > 0 && <script type="application/ld+json" set:html={JSON.stringify(jsonld.length === 1 ? { '@context': 'https://schema.org', ...jsonld[0] } : { '@context': 'https://schema.org', '@graph': jsonld }).replace(/</g, '\\u003c')} />}
+  </head>
+  <body>
+    <slot />
+    <Install />
+  </body>
+</html>

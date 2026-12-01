@@ -1,0 +1,19 @@
+// Narvik. Feltene er forklart i src/data/places.ts; nytt sted: CONTRIBUTING.md.
+import type { PlaceData, PlaceTexts } from '../../places';
+
+export const place: PlaceData = {
+  name: 'Narvik',
+  loc: 'i Narvik',
+  lat: 68.4385,
+  lon: 17.4273,
+  kind: 'by',
+  region: 'nord-norge',
+  zone: 'nord',
+  coast: true,
+  map: 'small',
+};
+
+export const about: PlaceTexts = {
+  nb: 'Narvik ble bygd som isfri utskipningshavn for svensk jernmalm, som kommer med jernbanen fra gruvene i Kiruna. Under andre verdenskrig var byen åsted for harde kamper i 1940.',
+  nn: 'Narvik vart bygd som isfri utskipingshamn for svensk jernmalm, som kjem med jernbana frå gruvene i Kiruna. Under andre verdskrigen var byen åstad for harde kampar i 1940.',
+};

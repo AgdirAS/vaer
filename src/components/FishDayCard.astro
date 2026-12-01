@@ -1,0 +1,48 @@
+---
+// Én dag på fiskesiden: kort med vurdering, døgnstripe (00–24: natt, perioder, sol, "nå"),
+// periodeliste og begrunnelser. Stiler og skript ligger i FishBar.astro (i containeren).
+import { hhmm, sunTimes } from '../lib/weather';
+import { fishIcons, type FishDay } from '../lib/fishing';
+import { langOf } from '../i18n';
+import { t as tf, TZ } from '../i18n/fishing';
+
+interface Props { label: string; f: FishDay; lat: number; lon: number }
+const { label, f, lat, lon } = Astro.props;
+const L = langOf(Astro.url), T = tf(L);
+// Minutter fra lokal midnatt (Oslo-tid) → prosent.
+const minOf = (d: Date) => { const [h, m] = hhmm(d).split(':').map(Number) as [number, number]; return h * 60 + m; };
+const pct = (min: number) => `${Math.max(0, Math.min(100, (min / 1440) * 100)).toFixed(2)}%`;
+const st = sunTimes(f.key, lat, lon);
+const rise = st.rise ? minOf(st.rise) : null, set = st.set ? minOf(st.set) : null;
+const sameDay = (d: Date) => new Date(d).toLocaleDateString('sv-SE', { timeZone: TZ }) === f.key;
+// Akse: timer 00–24; soloppgang/-nedgang under linjen, så teksten for nærmeste time skjules.
+const sunPct = [rise, set].filter((x): x is number => x != null).map((m) => (m / 1440) * 100);
+const hours = [0, 6, 12, 18, 24].map((hr) => ({ hr, p: (hr / 24) * 100 })).filter((x) => sunPct.every((sp) => Math.abs(sp - x.p) > 7));
+const bars = f.periods.map((p) => {
+  const a = sameDay(p.start) ? minOf(p.start) : 0, b = sameDay(p.end) ? minOf(p.end) : 1440;
+  return { kind: p.kind, left: pct(a), width: pct(b - a), tip: `${hhmm(p.start)}–${hhmm(p.end)}: ${T.kind[p.kind]}, ${p.what}` };
+});
+---
+<article class="zj-row" id={`d-${f.key}`} data-zj-day={f.key}>
+  <div class="zj-h"><b>{label}</b><span class="zj-f" set:html={fishIcons(f.score, 11)} /><span class={`zj-w cs cs${f.score}`}>{f.word}</span></div>
+  <div class="zj-tw">
+    {st.rise && <span class="zj-sunl" style={`left:${pct(rise!)}`}>{T.sunUp}</span>}
+    {st.set && <span class="zj-sunl" style={`left:${pct(set!)}`}>{T.sunDown}</span>}
+    <span class="zj-nowl" data-zj-nowl hidden>{T.nowL}</span>
+    <div class="zj-track">
+      {rise != null && <span class="zj-night" style={`left:0;width:${pct(rise)}`} />}
+      {set != null && <span class="zj-night" style={`left:${pct(set)};right:0`} />}
+      {bars.map((b) => <span class={`zj-p zj-${b.kind}`} style={`left:${b.left};width:${b.width}`} data-tip={b.tip} tabindex="0" />)}
+      {st.rise && <span class="zj-sun" style={`left:${pct(rise!)}`} data-tip={T.sunrise(hhmm(st.rise))} />}
+      {st.set && <span class="zj-sun" style={`left:${pct(set!)}`} data-tip={T.sunset(hhmm(st.set))} />}
+      <span class="zj-now" data-zj-now hidden />
+    </div>
+    <div class="zj-axis" aria-hidden="true">
+      {hours.map((x) => <span style={`left:${x.p}%`} class:list={[{ first: x.hr === 0, last: x.hr === 24 }]}>{String(x.hr).padStart(2, '0')}:00</span>)}
+      {st.rise && <span class="zj-sunt" style={`left:${pct(rise!)}`}>{hhmm(st.rise)}</span>}
+      {st.set && <span class="zj-sunt" style={`left:${pct(set!)}`}>{hhmm(st.set)}</span>}
+    </div>
+  </div>
+  <p class="zj-list">{f.periods.map((p) => <span class={p.kind}>{hhmm(p.start)}–{hhmm(p.end)} <small>{T.kind[p.kind]} · {p.what}</small></span>)}</p>
+  <p class="zj-why">{f.reasons.map((r) => <span class={r.good ? 'good' : 'bad'}>{r.good ? '+' : '−'} {r.text}</span>)}{!f.weather && <span class="na">{T.why.na}</span>}</p>
+</article>

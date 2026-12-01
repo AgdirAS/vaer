@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vaer.agdir.no/sitemap.xml

@@ -1,0 +1,51 @@
+---
+// /steder (nn: /nn/steder): alle fylker med antall kommuner og byer, lenker til hvert sted (Kartverket-data).
+import PageLayout from '../layouts/PageLayout.astro';
+import { places } from '../data/places';
+import { SOURCE, placeSlugs, counties, countyOf, localities } from '../lib/localities';
+import { pageLd, websiteLd } from '../lib/seo';
+import { href, langOf } from '../i18n';
+import { t as tt, SITE } from '../i18n/places';
+
+const L = langOf(Astro.url);
+const T = tt(L);
+const rows = [...counties].sort((a, b) => a.n.localeCompare(b.n, 'nb')).map((n) => {
+  const vs = localities.filter((v) => countyOf(v)?.k === n.k);
+  return { n, towns: vs.filter((v) => v.t === 'by'), count: vs.length };
+});
+const big = [...places].filter((p) => p.big);
+const title = `${T.sTitle(localities.length)}`;
+const description = T.sDesc(localities.filter((v) => v.t === 'by').length, localities.filter((v) => v.t !== 'by').length, counties.length);
+const path = href(L, '/steder');
+const crumbs: [string, string][] = [[T.steder, path]];
+const jsonld = [websiteLd(), ...pageLd(path, T.steder, description, crumbs)];
+---
+<PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs}>
+  <h1>{T.sH1}</h1>
+  <p class="lead">{T.sLead(localities.length)}</p>
+  <p><button type="button" class="vs-find" data-open-search>{T.search}</button></p>
+
+  <h2>{T.bigCities}</h2>
+  <ul class="places">{big.map((p) => <li><a href={href(L, `/${p.slug}`)}>{p.name}</a></li>)}</ul>
+
+  <h2>{T.fylker}</h2>
+  <ul class="vs-nov">
+    {rows.map((r) => (
+      <li>
+        <a href={href(L, `/${r.n.slug}`)}>{r.n.n}</a> <span>{T.count(r.count)}</span>
+        {r.towns.length > 0 && <div class="vs-towns">{r.towns.map((v, i) => <>{i > 0 && ', '}<a href={href(L, `/${v.slug}`)} class:list={{ 'vs-city': placeSlugs.has(v.slug) }}>{v.n}</a></>)}</div>}
+      </li>
+    ))}
+  </ul>
+  <p class="muted">{T.source}: {SOURCE}.</p>
+</PageLayout>
+
+<style>
+  .vs-find { height: 44px; padding: 0 18px; border: 1px solid var(--glass-line); border-radius: calc(11px * var(--sq, 1)); background: var(--glass); cursor: pointer; font-weight: 600; }
+  .vs-county { columns: 2 320px; padding: 0; margin: 0; list-style: none; }
+  .vs-county li { break-inside: avoid; padding: 8px 0; }
+  .vs-county > li > a { font-weight: 600; }
+  .vs-county span { color: var(--faint); font-size: 14px; }
+  .vs-towns { font-size: 14.5px; color: var(--muted); margin-top: 2px; }
+  .vs-city { font-weight: 600; }
+</style>

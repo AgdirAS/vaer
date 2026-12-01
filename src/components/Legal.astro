@@ -1,0 +1,30 @@
+---
+// Felles ramme for de juridiske sidene: /vilkar, /personvern, /informasjonskapsler (og nn).
+import PageLayout from '../layouts/PageLayout.astro';
+import { pageLd, websiteLd } from '../lib/seo';
+import { href, langOf } from '../i18n';
+import { t } from '../i18n/common';
+
+interface Props { title: string; lead: string; description: string; updated: string }
+const { title, lead, description, updated } = Astro.props;
+const L = langOf(Astro.url);
+const T = t(L).legal;
+const h = (p: string) => href(L, p);
+const path = Astro.url.pathname.replace(/(\.html)?\/?$/, '');
+const jsonld = [websiteLd(), ...pageLd(path, title, description, [[title, path]])];
+---
+<PageLayout title={`${title}`} description={description} jsonld={jsonld} crumbs={[[title, path]]}>
+  <h1>{title}</h1>
+  <p class="lead">{lead}</p>
+  <p class="muted">{L === 'nn' ? 'Gjeld frå' : 'Gjelder fra'} {updated} · <a href={h('/om-oss')}>{T.about}</a> · <a href={h('/vilkar')}>{T.terms}</a> · <a href={h('/personvern')}>{T.privacy}</a> · <a href={h('/informasjonskapsler')}>{T.cookies}</a></p>
+  <div class="jr"><slot /></div>
+</PageLayout>
+
+<style>
+  .jr :global(h2) { font-size: 21px; margin: 32px 0 8px; }
+  .jr :global(p), .jr :global(li) { line-height: 1.6; }
+  .jr :global(ul) { max-width: 46em; padding-left: 20px; }
+  .jr :global(a) { color: var(--accent); }
+  .jr :global(.tbl) { overflow-x: auto; margin: 0 0 12px; }
+  .jr :global(td) { vertical-align: top; }
+</style>

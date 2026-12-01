@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import { href, langOf } from '../i18n';
+import { t } from '../i18n/common';
+
+// Pages viser den samme 404.html også for /nn/…-adresser, derfor bokmål (nn bare hvis noen rendrer siden med /nn-sti).
+const L = langOf(Astro.url);
+const T = t(L);
+---
+<Base title={`${T.notFoundTitle}`} description={T.notFoundDesc} alternates={false}>
+  <main style="min-height:100svh;display:grid;place-items:center;text-align:center;padding:24px">
+    <div><h1 style="font-family:var(--f-head);font-size:48px;margin:0">{T.notFoundH1}</h1><p><a href={href(L, '/')}>{T.notFoundHome}</a></p></div>
+  </main>
+</Base>

@@ -1,0 +1,106 @@
+---
+// Målinger fra nærmeste NIBIO LMT-stasjon på stedssiden, på forespørsel: HTML har bare stasjon, avstand og knapp; klikk
+// laster /data/nibio/<id>.json (worker samler 2010–i dag; første gang per dag ~2–10 s, deretter fra hurtigbuffer). Hvis nærmeste stasjon
+// er lenger unna enn MAX_KM (Finnmark, Svalbard), finnes ikke seksjonen. Nettleseren kaller ikke NIBIO direkte.
+import { nearestStation } from '../lib/nibio';
+import { langOf } from '../i18n';
+import { t } from '../i18n/measurements';
+
+interface Props { lat: number; lon: number; name: string }
+const { lat, lon, name } = Astro.props;
+const L = langOf(Astro.url);
+const T = t(L);
+const nr = nearestStation({ lat, lon });
+---
+{nr && (
+  <section class="ml" aria-labelledby="ml-h" data-ml={nr.s.id}>
+    <h3 id="ml-h">{T.h(nr.s.n)}</h3>
+    <p>{T.intro(nr.s.n, nr.km, name)}</p>
+    <p><button type="button" class="ml-btn" data-ml-go>{T.btn}</button></p>
+    <div data-ml-out aria-live="polite"></div>
+    <p class="ml-src" set:html={T.src} />
+  </section>
+)}
+
+<script>
+  import { INTL, langOf } from '../i18n';
+  import { t } from '../i18n/measurements';
+  import { t as himmel } from '../i18n/sky';
+  import type { Measurement } from '../lib/nibio';
+
+  const L = langOf(location), T = t(L), M = himmel(L).months;
+  const nf = new Intl.NumberFormat(INTL[L], { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const deg = (v: number | null) => (v == null ? '–' : `${nf.format(v).replace('-', '−')} °C`);
+  const mm = (v: number | null) => (v == null ? '–' : `${Math.round(v)} mm`);
+  const mm1 = (v: number | null) => (v == null ? '–' : `${nf.format(v)} mm`);
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const date = (d: string) => `${Number(d.slice(8, 10))}. ${M[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+
+  function render(m: Measurement) {
+    const dd = `${Number(m.dag.md.slice(3))}. ${M[Number(m.dag.md.slice(0, 2)) - 1]}`;
+    const ar = [...m.dag.ar].reverse();
+    const withTm = ar.filter((a) => a.tm != null);
+    const warm = withTm.reduce<(typeof ar)[number] | null>((b, a) => (!b || a.tm! > b.tm! ? a : b), null);
+    const cold = withTm.reduce<(typeof ar)[number] | null>((b, a) => (!b || a.tm! < b.tm! ? a : b), null);
+    const y0 = Number(m.fra.slice(0, 4)), yNow = Number(m.til.slice(0, 4));
+    const rek = [
+      m.rek.tx && T.recTx(deg(m.rek.tx.v), date(m.rek.tx.d)),
+      m.rek.tn && T.recTn(deg(m.rek.tn.v), date(m.rek.tn.d)),
+      m.rek.rr && T.recRr(mm1(m.rek.rr.v), date(m.rek.rr.d)),
+    ].filter(Boolean).join(' ');
+    return `
+      ${ar.length ? `<h4>${esc(T.dayH(dd.charAt(0).toUpperCase() + dd.slice(1)))}</h4>
+      ${warm && cold && warm !== cold ? `<p>${esc(T.dayLine(deg(warm.tm), warm.y, deg(cold.tm), cold.y))}</p>` : ''}
+      <div class="ml-scroll"><table class="ml-t">
+        <thead><tr><th>${T.th.year}</th><th>${T.th.mean}</th><th>${T.th.max}</th><th>${T.th.min}</th><th>${T.th.rain}</th></tr></thead>
+        <tbody>${ar.map((a) => `<tr><th scope="row">${a.y}</th><td>${deg(a.tm)}</td><td>${deg(a.tx)}</td><td>${deg(a.tn)}</td><td>${mm1(a.rr)}</td></tr>`).join('')}</tbody>
+      </table></div>` : ''}
+      <h4>${T.monthH}</h4>
+      <div class="ml-scroll"><table class="ml-t">
+        <caption>${esc(T.monthCap(y0, yNow - 1, yNow))}</caption>
+        <thead><tr><th>${T.th.month}</th><th>${T.th.normal}</th><th>${T.th.now}</th><th>${T.th.rain} · ${T.th.normal.toLowerCase()}</th><th>${T.th.rain} · ${T.th.now.toLowerCase()}</th></tr></thead>
+        <tbody>${m.mnd.map((r) => `<tr><th scope="row">${M[r.m - 1]}</th><td>${deg(r.tm)}</td><td>${r.naa.tm == null ? '' : `<b>${deg(r.naa.tm)}</b>`}</td><td>${mm(r.rr)}</td><td>${r.naa.tm == null ? '' : mm(r.naa.rr)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${rek ? `<h4>${T.recH}</h4><p>${rek} ${esc(T.since(date(m.fra)))}</p>` : ''}`;
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-ml]')) {
+    const btn = root.querySelector<HTMLButtonElement>('[data-ml-go]')!, out = root.querySelector<HTMLElement>('[data-ml-out]')!;
+    const load = async () => {
+      btn.disabled = true; root.setAttribute('aria-busy', 'true');
+      out.innerHTML = `<p class="ml-wait"><span class="ml-spin" aria-hidden="true"></span>${esc(T.loading)}</p>`;
+      try {
+        const r = await fetch(`/data/nibio/${root.dataset.ml}.json`);
+        if (!r.ok) throw new Error(String(r.status));
+        out.innerHTML = render((await r.json()) as Measurement);
+        btn.parentElement!.hidden = true;
+      } catch {
+        out.innerHTML = `<p>${esc(T.err)}</p>`;
+        btn.disabled = false; btn.textContent = T.retry;
+      } finally { root.removeAttribute('aria-busy'); }
+    };
+    btn.addEventListener('click', load);
+  }
+</script>
+
+<style>
+  .ml { margin-top: 32px; }
+  .ml h3 { font-family: var(--f-head); font-size: 22px; letter-spacing: -0.01em; margin: 32px 0 10px; }
+  .ml :global(h4) { font-size: 16px; margin: 22px 0 6px; }
+  .ml p, .ml :global(p) { color: var(--muted); max-width: 46em; line-height: 1.55; }
+  .ml :global(b) { color: var(--ink); }
+  .ml-btn { height: 40px; padding: 0 16px; border: 1px solid var(--glass-line); border-radius: calc(11px * var(--sq, 1)); background: var(--glass); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  .ml-btn:disabled { opacity: 0.6; cursor: progress; }
+  .ml :global(.ml-wait) { display: flex; align-items: center; gap: 10px; }
+  .ml :global(.ml-spin) { width: 16px; height: 16px; flex: none; border: 2px solid var(--glass-line); border-top-color: var(--ink); border-radius: 50%; animation: ml-spin 0.9s linear infinite; }
+  @keyframes ml-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ml :global(.ml-spin) { animation: none; } }
+  .ml :global(.ml-scroll) { overflow-x: auto; margin: 8px 0 0; }
+  .ml :global(.ml-t) { border-collapse: collapse; min-width: 420px; width: 100%; font-variant-numeric: tabular-nums; }
+  .ml :global(.ml-t caption) { text-align: left; color: var(--faint); font-size: 13px; padding-bottom: 6px; }
+  .ml :global(.ml-t th), .ml :global(.ml-t td) { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--glass-line); font-size: 15px; }
+  .ml :global(.ml-t thead th) { color: var(--faint); font-size: 13px; font-weight: 600; }
+  .ml :global(.ml-t tbody th) { font-weight: 500; }
+  .ml-src { font-size: 13px; color: var(--faint) !important; margin-top: 14px; }
+  .ml-src :global(a) { color: inherit; }
+</style>

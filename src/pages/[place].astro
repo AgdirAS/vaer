@@ -1,0 +1,55 @@
+---
+// /<slug>: for de 35 byene fullskjermslandskap med vær (WeatherPage.astro), for fylker en liste (County.astro); begge bygges statisk.
+// De øvrige ~4700 Kartverket-stedene rendres ved behov av src/pages/[...locality].astro. Alle deler ett adresserom, slug er unike
+// (scripts/localities.ts). nn: src/pages/nn/[place].astro.
+import Base from '../layouts/Base.astro';
+import PageLayout from '../layouts/PageLayout.astro';
+import WeatherPage from '../components/WeatherPage.astro';
+import CountyPage from '../components/CountyPage.astro';
+import LocalityInfo from '../components/LocalityInfo.astro';
+import PlaceInfo from '../components/PlaceInfo.astro';
+import { places, type Place } from '../data/places';
+import { describe, nowOf } from '../lib/weather-text';
+import { cityData } from '../lib/data-fs';
+import { pageLd, placeLd, websiteLd } from '../lib/seo';
+import { temp } from '../lib/weather';
+import { localityOfPlace, fylkeLoc, counties, countyOf, type County as N } from '../lib/localities';
+import { href, langOf } from '../i18n';
+import { t as tt, SITE } from '../i18n/places';
+
+type Props = { kind: 'city'; place: Place } | { kind: 'county'; county: N };
+export function getStaticPaths() {
+  return [
+    ...places.map((p) => ({ params: { place: p.slug }, props: { kind: 'city' as const, place: p } })),
+    ...counties.map((county) => ({ params: { place: county.slug }, props: { kind: 'county' as const, county } })),
+  ];
+}
+const props = Astro.props as Props;
+const L = langOf(Astro.url);
+const T = tt(L);
+---
+{props.kind === 'city' && (() => {
+  const { place } = props;
+  const data = cityData(place.slug);
+  const title = `${T.cityTitle(place.loc)}`;
+  const now = data ? nowOf(data, new Date(), L) : null;
+  const description = describe(place, now, new Date(), L);
+  const ogTitle = now ? `${place.name}: ${temp(now.hour.temp)}${now.what ? `, ${now.what}` : ''}` : title;
+  const path = href(L, `/${place.slug}`);
+  const jsonld = [websiteLd(), placeLd(place, L), ...pageLd(path, T.vaeret(place.loc), description, [[place.name, `/${place.slug}`]], { '@id': placeLd(place, L)['@id'] })];
+  // Under landskapet samme blokk som for bygder (sol, naboer) pluss byens historie og klima.
+  const v = localityOfPlace(place);
+  const nv = countyOf(v);
+  const crumbs: [string, string][] = [[T.steder, href(L, '/steder')], ...(nv ? [[nv.n, href(L, `/${nv.slug}`)] as [string, string]] : []), [place.name, path]];
+  return <Base title={title} description={description} image={`/img/og/${place.slug}.jpg`} ogTitle={ogTitle} ogUrl={false} jsonld={jsonld}><WeatherPage place={place} data={data} /><LocalityInfo v={v} crumbs={crumbs} kind={place.kind}><PlaceInfo place={place} /></LocalityInfo></Base>;
+})()}
+
+{props.kind === 'county' && (() => {
+  const { county } = props;
+  const loc = fylkeLoc(county);
+  const title = `${T.fTitle(loc)}`;
+  const description = T.fDesc(loc);
+  const crumbs: [string, string][] = [[T.steder, href(L, '/steder')], [county.n, href(L, `/${county.slug}`)]];
+  const jsonld = [websiteLd(), ...pageLd(href(L, `/${county.slug}`), T.vaeret(loc), description, crumbs)];
+  return <PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs}><CountyPage county={county} /></PageLayout>;
+})()}

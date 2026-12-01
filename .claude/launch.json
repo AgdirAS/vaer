@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Været – lokal utvikling",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["dev"],
+      "port": 4331
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+---
+// Fiskekalenderens innhold (topptekst, QR, rutenett, utskrift). For store byer alt fra serveren ([place]/fiske/[year].astro);
+// for bygder er /fiske/kalender?sted=<slug>&ar=<år> én tom side som fylles av nettleseren etter /steder.json
+// (å bygge kalendere for tusenvis av bygder gir ingen mening: tar lang tid og overskrider Cloudflare Pages' fillimit).
+import { moonIcon } from '../lib/facts';
+import type { FishingPlace } from '../lib/fishing-places';
+import { href, langOf } from '../i18n';
+import { t as tf } from '../i18n/fishing';
+import { SITE_NAME } from '../i18n/common';
+
+interface Props { cv?: FishingPlace; year?: number; grid?: string; qr?: string; today: string; m0?: number }
+const { cv, year, grid = '', qr = '', today, m0 = 1 } = Astro.props;
+const L = langOf(Astro.url), T = tf(L), K = T.kal;
+const y = year ?? Number(today.slice(0, 4));
+const other = y === Number(today.slice(0, 4)) ? y + 1 : y - 1;
+const fiskeUrl = cv ? href(L, `/${cv.slug}/fiske`) : '';
+---
+<header class="zk-head" data-lang={L}>
+    <div>
+      <h1>{K.title} <span data-k="year" class="zk-y">{y}</span> <span data-k="name">{cv?.name ?? ''}</span></h1>
+      <p class="zk-sub">{K.sub}</p>
+      <p class="zk-leg"><span class="zk-sw h2"></span> {K.leg.avg} <span class="zk-sw h3"></span> {K.leg.mid} <span class="zk-sw h4"></span> {K.leg.good} · <b class="zk-lt">10:26</b> {K.leg.time} · <span set:html={moonIcon(0.5, 1, 11)} /> {K.leg.full} · <span set:html={moonIcon(0, 0, 11)} /> {K.leg.new} · <span set:html={moonIcon(0.25, 0.5, 11)} /> <span set:html={moonIcon(0.75, 0.5, 11)} /> {K.leg.quarters}</p>
+    </div>
+    <figure class="zk-qr">
+      <p class="zk-logo" aria-hidden="true"><span class="zk-mark"></span>{SITE_NAME}</p>
+      <span class="zk-qrsvg" data-k="qr" set:html={qr} />
+      <figcaption>{K.qr} <b data-k="url">vaer.agdir.no<wbr />{fiskeUrl}</b></figcaption>
+    </figure>
+  </header>
+  <p class="zk-screen"><button type="button" class="zk-print" data-print={cv ? `${K.file}-${y}-${cv.slug}` : ''}>{K.print}</button> <a data-k="other" href={cv ? href(L, `/${cv.slug}/fiske/${other}`) : '#'}>{K.other(other)}</a> · <a data-k="today" href={cv ? fiskeUrl : '#'}>{K.today}</a></p>
+
+  <p class="zk-screen" hidden={m0 <= 1} data-pastp><button type="button" class="zk-pastbtn" data-past>{K.past} (<span data-k="past">{m0 > 1 ? `${T.months[0]} – ${T.months[m0 - 2]}` : ''}</span>)</button></p>
+  <div class="zk-months" data-months data-shell={cv ? undefined : ''} set:html={grid}></div>
+  <p class="zk-foot">vaer.agdir.no · <span data-k="foot">{K.foot(`${y} ${cv?.loc ?? ''}`.trim())}</span></p>
+
+<script>
+  import QR from 'qrcode';
+  import { SITE_NAME } from '../i18n/common';
+  import { cities } from '../data/places';
+  import { fishCalendarHtml, firstMonth } from '../lib/fish-calendar';
+  import { hourly, type CityData } from '../lib/weather';
+  import { kmBetween, loadIndex } from '../lib/search';
+  import { href, langOf } from '../i18n';
+  import { todayOslo, t as tf } from '../i18n/fishing';
+
+  const L = langOf(location), T = tf(L), K = T.kal;
+  const box = document.querySelector<HTMLElement>('[data-shell]');
+  const set = (k: string, v: string, html = false) => { const el = document.querySelector<HTMLElement>(`[data-k="${k}"]`); if (el) { if (html) el.innerHTML = v; else el.textContent = v; } };
+  // Bygdekalender: sted og år fra adressen, koordinater fra /steder.json, varsel fra nærmeste store by.
+  if (box) {
+    const q = new URLSearchParams(location.search);
+    const slug = q.get('sted') ?? '', today = todayOslo();
+    const year = Number(q.get('ar')) || Number(today.slice(0, 4));
+    loadIndex().then((all) => {
+      const h = all.find((x) => x.slug === slug);
+      if (!h) { set('name', K.notFound); return; }
+      const near = cities.reduce((b, p) => (kmBetween(p, h) < kmBetween(b, h) ? p : b));
+      const other = year === Number(today.slice(0, 4)) ? year + 1 : year - 1;
+      const fiskeUrl = href(L, `/${slug}/fiske`);
+      document.title = `${K.title} ${year} · ${h.n} · ${SITE_NAME}`;
+      set('year', String(year)); set('name', h.n); set('foot', K.foot(`${year} · ${h.n}`));
+      set('url', `vaer.agdir.no<wbr>${fiskeUrl}`, true);
+      const oa = document.querySelector<HTMLAnchorElement>('[data-k="other"]')!; oa.href = `${href(L, '/fiske/kalender')}?sted=${encodeURIComponent(slug)}&ar=${other}`; oa.textContent = K.other(other);
+      document.querySelector<HTMLAnchorElement>('[data-k="today"]')!.href = fiskeUrl;
+      document.querySelector<HTMLElement>('[data-print]')!.dataset.print = `${K.file}-${year}-${slug}`;
+      const m0 = firstMonth(year, today), pp = document.querySelector<HTMLElement>('[data-pastp]')!;
+      pp.hidden = m0 <= 1; if (m0 > 1) set('past', `${T.months[0]} – ${T.months[m0 - 2]}`);
+      QR.toString(`https://vaer.agdir.no${fiskeUrl}`, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }).then((svg) => set('qr', svg, true)).catch(() => {});
+      const draw = (d: CityData | null) => { box.innerHTML = fishCalendarHtml({ year, lat: h.lat, lon: h.lon, slug, today, hours: d ? hourly(d.hours) : null, L }); };
+      draw(null);
+      fetch(`/data/${near.slug}.json`).then((r) => (r.ok ? r.json() : null)).then((d) => d && draw(d)).catch(() => {});
+    }).catch(() => set('name', K.loadErr));
+  }
+  // Ved utskrift er PDF-filnavnet sidens tittel: ved utskriftsøyeblikket kort "fiskekalender-2027-bodo".
+  const btn = document.querySelector<HTMLElement>('[data-print]');
+  if (btn) {
+    let orig = document.title;
+    addEventListener('beforeprint', () => { orig = document.title; document.title = btn.dataset.print || orig; });
+    addEventListener('afterprint', () => { document.title = orig; });
+    btn.addEventListener('click', () => print());
+  }
+  // På skjermen er tidligere måneder skjult (ved utskrift er alle synlige).
+  const past = document.querySelector<HTMLButtonElement>('[data-past]');
+  past?.addEventListener('click', () => { document.querySelector('[data-months]')!.classList.add('zk-showpast'); past.parentElement!.hidden = true; });
+</script>
+
+<style is:global>
+  .zk-logo { display: none; }
+  .zk-head > div { flex: 1; }
+  .zk-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+  .zk-head h1 span:not(.zk-y) { display: block; font-size: 0.55em; font-weight: 600; color: var(--muted); margin-top: 4px; }
+  .zk-sub { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
+  .zk-leg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; font-size: 13px; color: var(--faint); }
+  .zk-leg span, .zk-ph span { display: inline-flex; vertical-align: -1px; }
+  .zk-qr { display: none; flex: none; width: 128px; margin: 0; text-align: center; }
+  .zk-qr svg { display: block; width: 128px; height: 128px; padding: 6px; background: #FFFFFF; border-radius: 8px; }
+  .zk-qr figcaption { margin-top: 6px; font-size: 11.5px; line-height: 1.3; color: var(--muted); }
+  .zk-screen { margin: 16px 0 8px; }
+  .zk-print { height: 36px; padding: 0 16px; border: 1px solid #9FE3CF; border-radius: 10px; background: rgba(159, 227, 207, 0.12); color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer; margin-right: 10px; }
+  .zk-months { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px 28px; }
+  .zk-month h2 { margin: 18px 0 6px !important; font-size: 20px !important; }
+  .zk-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+  .zk-wh { padding: 2px 4px; font-size: 12px; color: var(--faint); }
+  .zk-c { min-height: 64px; padding: 3px 4px; border: 1px solid var(--glass-line); border-radius: 6px; background: rgba(255, 255, 255, 0.03); font-variant-numeric: tabular-nums; }
+  .zk-empty { border-color: transparent; background: none; }
+  .zk-c.we b, .zk-wh.we { font-weight: 800; color: var(--ink); }
+  /* Varmekart: jo bedre fiske, jo grønnere rute (synlig på avstand, også i gråtoner ved utskrift). */
+  .zk-c.h1 { opacity: 0.75; }
+  .zk-c.h3 { background: rgba(80, 210, 170, 0.2); border-color: rgba(159, 227, 207, 0.35); }
+  .zk-c.h4 { background: rgba(80, 210, 170, 0.45); border-color: #9FE3CF; }
+  a.zk-c { display: block; color: inherit; text-decoration: none; }
+  @media (hover: hover) { a.zk-c:hover { border-color: #9FE3CF; } }
+  a.zk-c:focus-visible { outline: 2px solid #FFE7A8; outline-offset: 1px; }
+  .zk-c.wx .zk-c1 b::after { content: ''; display: inline-block; width: 4px; height: 4px; margin: 0 0 2px 3px; border-radius: 50%; background: #9FE3CF; }
+  .zk-past { display: none; }
+  .zk-showpast .zk-past { display: block; }
+  .zk-pastbtn { height: 34px; padding: 0 14px; border: 1px solid var(--glass-line); border-radius: 999px; background: var(--glass); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .zk-sw { display: inline-block; width: 14px; height: 10px; border-radius: 3px; border: 1px solid var(--glass-line); }
+  .zk-sw.h2 { background: rgba(255, 255, 255, 0.03); } .zk-sw.h3 { background: rgba(80, 210, 170, 0.2); } .zk-sw.h4 { background: rgba(80, 210, 170, 0.45); }
+  .zk-lt { font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .zk-c.today { border-color: #FFE7A8; box-shadow: inset 0 0 0 1px #FFE7A8; }
+  .zk-c1 { display: flex; justify-content: space-between; align-items: center; }
+  .zk-c1 b { font-size: 14px; }
+  .zk-ph { display: inline-flex; }
+  .zk-f { display: flex; gap: 0; margin: 2px 0 1px; }
+  .zk-f svg { width: 9px; height: 6px; }
+  .zk-f .fz { color: rgba(255, 255, 255, 0.2); }
+  .zk-f .fz.on { color: #9FE3CF; }
+  .zk-leg .fz { color: rgba(255, 255, 255, 0.2); }
+  .zk-leg .fz.on { color: #9FE3CF; }
+  .zk-t { display: grid; font-size: 11px; line-height: 1.2; color: var(--muted); }
+  .zk-foot { margin-top: 18px; font-size: 12px; color: var(--faint); }
+  @media (max-width: 560px) { .zk-head { flex-direction: column; } }
+
+  /* Utskrift: hvitt papir, uten topptekst og bunntekst, to måneder side om side, måneden deles ikke. */
+  @media print {
+    @page { size: A4; margin: 9mm; }
+    html, body { background: #FFFFFF !important; color: #000000 !important; }
+    .lp { max-width: none !important; padding: 0 !important; background: none !important; }
+    .lp-top, .lp-foot, .zk-screen { display: none !important; }
+    .lp-main *:not(svg, svg *) { color: #000000 !important; text-shadow: none !important; }
+    .lp-main th .lp-sort::after { display: none !important; }
+    .zk-logo { display: flex; align-items: center; justify-content: center; gap: 2mm; margin: 0 0 1.5mm; font-family: var(--f-head); font-weight: 700; font-size: 12pt; }
+    .zk-mark { width: 4.6mm; height: 5.5mm; background: url(/img/logo.svg) center / contain no-repeat; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .zk-head h1 { font-size: 24pt !important; margin: 0 0 4px !important; }
+    .zk-head h1 span:not(.zk-y) { color: #444444 !important; }
+    .zk-sub, .zk-leg, .zk-qr figcaption, .zk-foot { font-size: 8.5pt !important; color: #333333 !important; }
+    .zk-past { display: block !important; }
+    .zk-c.h1, .zk-c.h2 { background: none !important; opacity: 1; } .zk-c.h3 { background: #DDF1EA !important; } .zk-c.h4 { background: #A9DDCB !important; }
+    .zk-sw.h2 { background: #FFFFFF !important; } .zk-sw.h3 { background: #DDF1EA !important; } .zk-sw.h4 { background: #A9DDCB !important; }
+    .zk-c, .zk-sw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .zk-c.wx .zk-c1 b::after { display: none; }
+    .zk-qr { width: 50mm; display: grid; grid-template-columns: 17mm 1fr; gap: 1mm 2mm; align-items: center; text-align: left; }
+    .zk-qr .zk-logo { grid-column: 1 / -1; justify-content: flex-start !important; }
+    .zk-qr svg { width: 17mm; height: 17mm; padding: 0; margin: 0; }
+    .zk-qr figcaption { margin: 0 !important; }
+
+    .zk-months { grid-template-columns: 1fr 1fr; gap: 0 7mm; }
+    .zk-month { break-inside: avoid; }
+    .zk-month h2 { font-size: 11pt !important; margin: 3mm 0 1mm !important; }
+    .zk-grid { gap: 0; border-top: 0.2mm solid #BBBBBB; border-left: 0.2mm solid #BBBBBB; }
+    .zk-wh { padding: 0.3mm 1mm; font-size: 6.5pt; border-right: 0.2mm solid #BBBBBB; border-bottom: 0.2mm solid #BBBBBB; background: #F2F2F2; }
+    .zk-c { min-height: 9.8mm; padding: 0.5mm 0.8mm; border: 0 !important; border-right: 0.2mm solid #BBBBBB !important; border-bottom: 0.2mm solid #BBBBBB !important; border-radius: 0; box-shadow: none !important; }
+    .zk-c.h1 { background: none !important; }
+    .zk-empty { background: #F7F7F7 !important; }
+    .zk-c1 b { font-size: 8pt; }
+    .zk-ph svg { width: 2.6mm; height: 2.6mm; }
+    .zk-ph circle, .zk-leg circle { stroke: #888888 !important; stroke-width: 1.5 !important; }
+    .zk-f { margin: 0.3mm 0; }
+    .zk-f svg { width: 2.3mm; height: 1.4mm; }
+    .zk-f .fz, .zk-leg .fz { color: #CCCCCC !important; }
+    .zk-f .fz.on, .zk-leg .fz.on { color: #0F6E56 !important; }
+    .zk-t { font-size: 6.3pt; line-height: 1.15; }
+    .zk-c.we b, .zk-wh.we { color: #A32D2D !important; }
+    .zk-sub { margin-bottom: 1mm !important; }
+  }
+</style>

@@ -1,0 +1,55 @@
+---
+// Horisontale stolper for alle byer etter én klimaindikator (allerede sortert). Statisk SVG, så Google og
+// leseren uten JS ser det samme; hver stolpe er en lenke til byen, ved hover utheves den og viser <title>-tips.
+// Farger kontrollert mot mørk bakgrunn (dataviz-validator): kald #4A98D6, varm #D9784A.
+import { fmtR, type BarColor } from '../lib/climate';
+import { href, langOf } from '../i18n';
+
+// u: måleenhet fra lib/climate.ts (bestemmer desimaler), unit: den viste (src/i18n/klima.ts), hvis de er forskjellige.
+interface Props { items: { slug: string; name: string; v: number }[]; u: string; unit?: string; color: BarColor; label: string; mark?: string }
+const { items, u, unit = u, color, label, mark } = Astro.props;
+const L = langOf(Astro.url);
+
+const W = 640, NAME_W = 112, VAL_W = 64, ROW = 22, BAR = 14, TOP = 6;
+const x0 = NAME_W, x1 = W - VAL_W;
+const lo = Math.min(0, ...items.map((i) => i.v)), hi = Math.max(0, ...items.map((i) => i.v));
+const x = (v: number) => x0 + ((v - lo) / (hi - lo || 1)) * (x1 - x0);
+const zero = x(0);
+const H = TOP * 2 + items.length * ROW;
+const fill = (v: number) => (color === 'cold' || (color === 'sign' && v < 0) ? '#4A98D6' : '#D9784A');
+---
+<figure class="kg">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+    {items.map((it, i) => {
+      const y = TOP + i * ROW;
+      const a = Math.min(x(it.v), zero), w = Math.max(Math.abs(x(it.v) - zero), 2);
+      return (
+        <a href={href(L, `/${it.slug}`)} class:list={['kg-r', { 'kg-me': it.slug === mark }]}>
+          <title>{it.name}: {fmtR({ u }, it.v)} {unit}</title>
+          <rect class="kg-hit" x="0" y={y} width={W} height={ROW} />
+          <text class="kg-n" x={NAME_W - 10} y={y + ROW / 2} text-anchor="end" dominant-baseline="central">{it.name}</text>
+          <rect x={a} y={y + (ROW - BAR) / 2} width={w} height={BAR} rx="3" fill={fill(it.v)} />
+          <text class="kg-v" x={W} y={y + ROW / 2} text-anchor="end" dominant-baseline="central">{fmtR({ u }, it.v)}</text>
+        </a>
+      );
+    })}
+    <line x1={zero} x2={zero} y1={TOP - 2} y2={H - TOP + 2} class="kg-0" />
+  </svg>
+  <figcaption>{label}, {unit}</figcaption>
+</figure>
+
+<style>
+  .kg { margin: 18px 0 0; }
+  .kg svg { display: block; width: 100%; height: auto; font-family: var(--f-text); font-size: 13px; }
+  .kg-hit { fill: transparent; }
+  .kg-n { fill: var(--muted); }
+  .kg-v { fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .kg-0 { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; }
+  .kg-r rect:not(.kg-hit) { transition: opacity 120ms ease; }
+  .kg svg:hover .kg-r rect:not(.kg-hit) { opacity: 0.55; }
+  .kg svg:hover .kg-r:hover rect:not(.kg-hit), .kg-r:focus-visible rect:not(.kg-hit) { opacity: 1; }
+  .kg-r:hover .kg-hit, .kg-r:focus-visible .kg-hit { fill: rgba(255, 255, 255, 0.06); }
+  .kg-r:hover .kg-n, .kg-me .kg-n { fill: var(--ink); font-weight: 700; }
+  .kg-me .kg-hit { fill: rgba(255, 255, 255, 0.08); }
+  .kg figcaption { margin-top: 6px; font-size: 13px; color: var(--faint); }
+</style>

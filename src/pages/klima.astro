@@ -1,0 +1,60 @@
+---
+// /klima: alle klimaindikatorer for byene; hver med et kort sammendrag og lenke til sin side, og én felles tabell.
+// nn: src/pages/nn/klima.astro.
+// TODO: et bilde med Norges relieff i snitt over radene (lages med scripts/relief-slices.py → public/img/relief-slices.svg).
+import PageLayout from '../layouts/PageLayout.astro';
+import ClimateBar from '../components/ClimateBar.astro';
+import { places } from '../data/places';
+import { CLIMATE_YEARS, datasetLd, climateOf, metrics, climateTable } from '../lib/climate';
+import { pageLd, websiteLd } from '../lib/seo';
+import { href, INTL, langOf, tx } from '../i18n';
+
+const L = langOf(Astro.url);
+const h = (p: string) => href(L, p);
+const rows = [...places].sort((a, b) => a.name.localeCompare(b.name, INTL[L])).filter((p) => climateOf(p.slug)).map((p) => ({ p, t: climateTable(p.slug, L) }));
+const n = rows.length;
+const K = metrics(L);
+const KILDE = 'Open-Meteo (ERA5-reanalyse, CC BY 4.0)';
+
+const title = tx(L, `Klima i norske byer: temperatur, snø, nedbør og vind · ${CLIMATE_YEARS}`, `Klima i norske byar: temperatur, snø, nedbør og vind · ${CLIMATE_YEARS}`);
+const description = tx(L,
+  `Hvor i Norge er vinteren mildest, snøen mest og vinden sterkest: ${K.length} klimatall for ${n} byer, ${CLIMATE_YEARS}. Grafer og tabeller.`,
+  `Kvar i Noreg er vinteren mildast, snøen mest og vinden sterkast: ${K.length} klimatal for ${n} byar, ${CLIMATE_YEARS}. Grafar og tabellar.`);
+const h1 = tx(L, 'Klima i norske byer', 'Klima i norske byar');
+const crumbs: [string, string][] = [['Klima', '/klima']];
+const jsonld = [websiteLd(), ...pageLd(h('/klima'), h1, description, crumbs), datasetLd('/klima', tx(L, `Klima i ${n} norske byer, ${CLIMATE_YEARS}`, `Klima i ${n} norske byar, ${CLIMATE_YEARS}`), description, K.map((k) => k.n), L)];
+const src = tx(L,
+  `Data: ${KILDE}, gjennomsnitt ${CLIMATE_YEARS}. Reanalysen er et rutenett på omtrent 10 km, ikke målinger fra værstasjoner.`,
+  `Data: ${KILDE}, gjennomsnitt ${CLIMATE_YEARS}. Reanalysen er eit rutenett på om lag 10 km, ikkje målingar frå vêrstasjonar.`);
+---
+<PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs} wide>
+  <h1>{h1}</h1>
+  <p class="lead">{tx(L,
+    `Norge er langt, og klimaet skifter mye: på Vestlandet er vinteren mild og våt, i innlandet på Østlandet er sommeren varm og vinteren kald, og i nord er det midnattssol om sommeren og mørketid om vinteren. Her er ${K.length} klimatall sammenlignet for ${n} byer de siste ti årene (${CLIMATE_YEARS}).`,
+    `Noreg er langt, og klimaet skiftar mykje: på Vestlandet er vinteren mild og våt, i innlandet på Austlandet er sommaren varm og vinteren kald, og i nord er det midnattssol om sommaren og mørketid om vinteren. Her er ${K.length} klimatal samanlikna for ${n} byar dei siste ti åra (${CLIMATE_YEARS}).`)}</p>
+
+  <div class="kl-rows">
+    {K.map((r) => <ClimateBar r={r} />)}
+  </div>
+
+  <div class="kl-th"><h2>{tx(L, 'Alle klimatall i én tabell', 'Alle klimatal i ein tabell')}</h2><a href="/klima.csv" download="klima-norge.csv">Last ned CSV</a></div>
+  <div class="kl-scroll">
+    <table>
+      <thead><tr><th>By</th>{K.map((k) => <th><a href={h(`/klima/${k.slug}`)} title={k.n}>{k.short}</a><small>{k.u}</small></th>)}</tr></thead>
+      <tbody>{rows.map(({ p, t }) => <tr><td><a href={h(`/${p.slug}`)}>{p.name}</a></td>{t.map((c) => <td>{c.v}</td>)}</tr>)}</tbody>
+    </table>
+  </div>
+  <p class="kl-src">{src}</p>
+</PageLayout>
+
+<style>
+  .kl-rows { margin: 8px 0 0; border-bottom: 1px solid var(--glass-line); }
+  .kl-th { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .kl-th a { color: #9FE3CF; font-weight: 600; text-decoration: none; }
+  @media (hover: hover) { .kl-th a:hover { text-decoration: underline; } }
+  .kl-scroll { overflow-x: auto; }
+  .kl-scroll table { min-width: 960px; font-size: 14px; }
+  .kl-scroll th { font-size: 12px; font-weight: 600; vertical-align: bottom; white-space: nowrap; }
+  .kl-scroll th small { display: block; color: var(--faint); font-weight: 400; }
+  .kl-src { margin-top: 20px; font-size: 13px; color: var(--faint); }
+</style>

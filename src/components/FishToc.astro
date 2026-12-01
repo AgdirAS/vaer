@@ -1,0 +1,56 @@
+---
+// Sidemeny for fiskesidene (id med '/' først er en lenke til en annen side): på PC til venstre (fester seg), på mobil en rullbar stripe øverst. Aktiv seksjon markeres ved rulling.
+interface Props { items: [string, string][] }
+const { items } = Astro.props;
+import { langOf } from '../i18n';
+import { t as tf } from '../i18n/fishing';
+const T = tf(langOf(Astro.url));
+---
+<div class="zt" data-zt>
+  {Astro.slots.has('default') && <div class="zt-top"><slot /></div>}
+  <nav aria-label={T.toc}>
+    <ol>{items.map(([id, label]) => <li>{id.startsWith('/') ? <a href={id} class="zt-ext">{label}</a> : <a href={`#${id}`} data-zt-a={id}>{label}</a>}</li>)}</ol>
+  </nav>
+</div>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-zt]');
+  if (nav) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-zt-a]')];
+    const secs = links.map((a) => document.getElementById(a.dataset.ztA!)).filter((x): x is HTMLElement => !!x);
+    const mark = () => {
+      // Aktiv: siste seksjon hvis overskrift er over en tredjedel av skjermen.
+      let cur = secs[0];
+      for (const s of secs) if (s.getBoundingClientRect().top < innerHeight / 3) cur = s;
+      for (const a of links) {
+        const on = a.dataset.ztA === cur?.id;
+        a.toggleAttribute('aria-current', on);
+        if (on && nav.scrollWidth > nav.clientWidth) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    };
+    let raf = 0;
+    addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(mark); }, { passive: true });
+    mark();
+  }
+</script>
+
+<style>
+  .zt ol { margin: 0; padding: 0; list-style: none; }
+  .zt-top { margin-bottom: 18px; }
+  @media (max-width: 999px) { .zt-top { display: none; } }
+  .zt a { display: block; padding: 6px 12px; border-left: 2px solid var(--glass-line); color: var(--muted); text-decoration: none; font-size: 14.5px; line-height: 1.3; }
+  @media (hover: hover) { .zt a:hover { color: #FFFFFF; } }
+  .zt .zt-ext::after { content: ' ↗'; opacity: 0.6; }
+  .zt a[aria-current] { color: #9FE3CF; border-left-color: #9FE3CF; font-weight: 600; }
+  @media (min-width: 1000px) {
+    .zt { position: sticky; top: 20px; max-height: calc(100svh - 40px); overflow-y: auto; }
+  }
+  /* På mobil: stripe øverst, fester seg, ruller horisontalt. */
+  @media (max-width: 999px) {
+    .zt { position: sticky; top: 0; z-index: 20; margin: 0 calc(-1 * var(--pad)) 12px; padding: 8px var(--pad); background: rgba(11, 24, 30, 0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--glass-line); overflow-x: auto; scrollbar-width: none; }
+    .zt::-webkit-scrollbar { display: none; }
+    .zt ol { display: flex; gap: 6px; }
+    .zt a { white-space: nowrap; padding: 6px 12px; border: 1px solid var(--glass-line); border-radius: 999px; font-size: 13.5px; }
+    .zt a[aria-current] { border-color: #9FE3CF; }
+  }
+</style>

@@ -18,6 +18,7 @@ import { createSlider } from './slider';
 import { initStatMenus, showStats } from './stats';
 import { createTimeline } from './timeline';
 import { createTrack } from './track';
+import { auroraChip, type AuroraChip } from './aurora-chip';
 import { officialAlerts } from './official-alerts';
 import { warningChips, type WarningChips } from './warning-chips';
 import { showWear } from './wear';
@@ -38,22 +39,27 @@ export function initWeatherPage(root: HTMLElement) {
     .then((n: { nowcast: Nowcast | null } | null) => cast.nowcast(n?.nowcast ?? null))
     .catch(() => {});
   const hp = hourlyLists(ctx);
+  const aurora = auroraChip(ctx);
 
+  // Kp (nordlys) hentes sammen med værdataene, så første tegning har det; uten Kp tegnes ikke nordlys.
+  const kpLoaded = aurora.load();
   fetch(`/data/${root.dataset.src || slug}.json`, { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((d: CityData) => kpLoaded.then(() => d))
     // Bare feil ved henting gir «datafeil»; feil i render() skal synes i konsollen, ikke skjules som datafeil.
-    .then((d: CityData) => render(ctx, d, { fish, warn, hp, draw, cast }), (e) => { console.warn('vaer: /data', e); ctx.$('[data-msg]').textContent = ctx.UI.error; });
+    .then((d: CityData) => render(ctx, d, { fish, warn, hp, draw, cast, aurora }), (e) => { console.warn('vaer: /data', e); ctx.$('[data-msg]').textContent = ctx.UI.error; });
 }
 
 interface Parts {
   fish: FishCache;
   warn: WarningChips;
   cast: PrecipChip;
+  aurora: AuroraChip;
   hp: HourlyLists;
   draw: ReturnType<typeof initScene>;
 }
 
-function render(ctx: PageCtx, d: CityData, { fish, warn, hp, draw, cast }: Parts) {
+function render(ctx: PageCtx, d: CityData, { fish, warn, hp, draw, cast, aurora }: Parts) {
   const { $, UI, lat, lon } = ctx;
   const raw = d.hours;
   d.hours = hourly(d.hours); // 6 t-steg → timer, slik at hver dag har 24
@@ -73,8 +79,8 @@ function render(ctx: PageCtx, d: CityData, { fish, warn, hp, draw, cast }: Parts
   // Dagsvalget lages etter glidebryteren (det trenger den); glidebryteren tegner første gang i start().
   let strip: DayStrip | undefined;
   const slider = createSlider(ctx, tl, {
-    show: (h, t, live) => show(ctx, d, h, t, live, { fish, warn, hp, eveLine, cast }),
-    draw: (t, hour) => draw({ t, hour, lat, lon, uvDay: null }),
+    show: (h, t, live) => { show(ctx, d, h, t, live, { fish, warn, hp, eveLine, cast }); aurora.show(raw, live); },
+    draw: (t, hour) => draw({ t, hour, lat, lon, uvDay: null, aurora: aurora.activity(t) }),
     twilight: track.twilight,
     day: (wk) => {
       if (wk !== track.key()) { track.buildTicks(wk); track.buildSky(wk); strip!.showDay(wk); track.buildBand(wk); }

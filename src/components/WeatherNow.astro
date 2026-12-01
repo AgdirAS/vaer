@@ -36,6 +36,7 @@ const changeL = T.change(place.loc || place.name);
   {/* Merker under været nå: nærmeste timer med nedbør ("Regnet gir seg ca. kl. 10:00") og varsler. */}
   <div class="lk-chips">
     <span class="lk-cast" hidden><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span data-cast></span></span>
+    <span class="lk-cast lk-aurora" hidden><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M3 17c2-6 4-9 6-9s2 5 4 5 3-6 5-8M3 21c3-4 5-6 8-6s5 1 10-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-aurora></span></span>
     <ul class="lk-warn" data-alerts hidden></ul>
     <ul class="lk-warn" data-warn hidden></ul>
   </div>
@@ -126,6 +127,9 @@ const changeL = T.change(place.loc || place.name);
   .lk-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
   .lk-chips:not(:has(> :not([hidden]))) { display: none; }
   .lk-cast { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border: 1px solid rgba(159, 208, 255, 0.45); border-radius: calc(10px * var(--sq, 1)); background: rgba(70, 140, 220, 0.28); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); color: #DCEEFF; font-size: 13.5px; font-weight: 600; text-shadow: none; }
+  /* Nordlys: grønt merke (src/lib/weather-page/aurora-chip.ts). */
+  .lk-cast.lk-aurora { border-color: rgba(120, 255, 190, 0.5); background: rgba(40, 170, 120, 0.3); color: #D8FFEC; }
+  .lk-cast[hidden] { display: none; }
   .lk-cast[hidden] { display: none; }
   .lk-warn { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; text-shadow: none; }
   .lk-warn :global(li) { display: contents; }

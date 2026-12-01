@@ -15,7 +15,7 @@ export const precipKind = (h: Hour | undefined): 'snow' | 'sleet' | 'rain' => {
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "ca. kl. 03:00", "i morgen ca. kl. 09:00" (etter 05:00 neste dag). */
-function when(ms: number, now: number, L: Lang): string {
+export function when(ms: number, now: number, L: Lang): string {
   const t = new Date(ms), T = bx(L);
   const day = dayKey(t) !== dayKey(new Date(now)), hr = hourOf(t);
   return `${day && hr >= 5 ? T.tomorrow + ' ' : ''}${T.at(hhmm(t))}`;

@@ -19,6 +19,8 @@ import { ui } from '../../i18n/weather';
 import { H, HORIZON, IMG_Y, W, place } from './frame';
 import { clamp01, mixC } from './util';
 import { drawSky, drawSunArc, makeStars, moonState, sunArc } from './sky';
+import { drawAurora, makeAurora } from './aurora';
+import { auroraDark } from '../aurora';
 import { cloudColors, drawClouds, makeClouds, shown, stepClouds } from './clouds';
 import { drawPrecip, precipFor, stepPrecip, type Kind, type Particle } from './precipitation';
 import { drawLightning, makeLightning, stepLightning } from './lightning';
@@ -35,6 +37,8 @@ export type Scene = {
   lon: number;
   /** Dagens høyeste UV (ved solen). */
   uvDay: number | null;
+  /** Nordlysaktivitet over stedet (0…1, src/lib/aurora.ts); synligheten regnes her etter mørke og skyer. */
+  aurora?: number;
 };
 
 export type LandscapeOpts = {
@@ -60,6 +64,7 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
   const showLand = opts.land !== false, showLabels = opts.labels !== false, showGrass = opts.grass !== false;
 
   const stars = makeStars();
+  const auroraBands = makeAurora();
   const clouds = makeClouds();
   // cloudVel: enheter/s for den høyeste skyen; + mot høyre. Målene settes av draw() etter vind; overgangen er jevn (~1,5 s).
   let cloudVel = -8, cloudTarget = -8;
@@ -67,6 +72,7 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
   // Måltilstand (satt av draw) og jevne verdier (cur) som sløyfen nærmer seg målet.
   const st = {
     ready: false,
+    aurora: 0,
     zenith: [19, 37, 79] as RGB, horizon: [61, 71, 118] as RGB,
     glowX: W / 2, glowA: 0, starsA: 0,
     sun: { x: 0, y: 0, a: 0, color: '#fff6dc' },
@@ -88,15 +94,15 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
     storm: 0, thunder: 0,
   };
   // Jevne verdier: CSS-overganger (~1,2 s for vind, 0,6 s for bildet) erstattes av eksponentiell tilnærming.
-  const cur = { light: 1, night: 0, wind: 0.2, sway: 3, sag: 0, dir: 1, droop: 70, len: 1, storm: 0 };
-  const SMOOTH = { light: 0.2, night: 0.2, wind: 0.35, sway: 0.35, sag: 0.35, dir: 0.3, droop: 0.3, len: 0.3, storm: 0.6 } as const;
+  const cur = { light: 1, night: 0, wind: 0.2, sway: 3, sag: 0, dir: 1, droop: 70, len: 1, storm: 0, aurora: 0 };
+  const SMOOTH = { light: 0.2, night: 0.2, wind: 0.35, sway: 0.35, sag: 0.35, dir: 0.3, droop: 0.3, len: 0.3, storm: 0.6, aurora: 0.8 } as const;
   const lightning = makeLightning();
   const params = new URLSearchParams(location.search);
   /** For testing: ?vaer=regn | torden | sno erstatter været i landskapet (bare i landskapet). */
   const forced = params.get('vaer')?.replace('ø', 'o');
   const T = ui(langOf(location));
   // Animasjonstid (s) for hver bevegelse; farten avhenger av vinden som tidligere med updatePlaybackRate.
-  const anim = { sway: 0, flap: 0, ripple: 0 };
+  const anim = { sway: 0, flap: 0, ripple: 0, aurora: 0 };
   const grass = makeGrass(), sockSegs = makeSock();
 
   // Rammekart (CSS-piksler): viewBox-enheter → skjerm, som SVG med preserveAspectRatio="xMidYMax slice".
@@ -194,6 +200,7 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
     const X0 = -W, XW = 3 * W; // bredere enn rammen, slik at det aldri blir kant
 
     drawSky(ctx, st, stars, cur.storm, X0, XW);
+    drawAurora(ctx, auroraBands, cur.aurora, anim.aurora, X0, XW);
 
     // Skyer.
     drawClouds(ctx, clouds, view.k * view.dpr, st.cloudLit, st.cloudShade, cur.storm);
@@ -259,11 +266,12 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
     anim.sway += dt * 4 / (5 - 3 * wn);
     anim.flap += dt * 1.3 / (1.8 - wn);
     anim.ripple += dt * 0.7 / (0.9 - 0.45 * wn);
+    anim.aurora += dt;
     stepLightning(lightning, dt, st.thunder, reduce, viewX0, viewX1);
     if (!st.precip.n) return;
     stepPrecip(particles, st.precip, f, view.w, view.h);
   }
-  const busy = () => showGrass || showLand || st.precip.n > 0 || st.thunder > 0 || lightning.bolts.length > 0 || lightning.flash > 0.003
+  const busy = () => showGrass || showLand || cur.aurora > 0.01 || st.precip.n > 0 || st.thunder > 0 || lightning.bolts.length > 0 || lightning.flash > 0.003
     || clouds.some((c) => c.op > 0.003 || shown(c, st.cloud)) || cloudVel !== cloudTarget
     || (Object.keys(SMOOTH) as (keyof typeof SMOOTH)[]).some((k) => cur[k] !== st[k]);
   function settle() {
@@ -311,6 +319,9 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
     }
     const cloud = h ? h.cloud / 100 : 0;
     st.light = clamp01((sun.alt + 6) / 16);
+    // Nordlys: aktiviteten fra Kp, bare i mørket og under klar himmel (skyene tegnes uansett over).
+    // For testing: ?nordlys=1 viser fullt nordlys i mørket, uansett aktivitet og skyer.
+    st.aurora = params.has('nordlys') ? auroraDark(sun.alt) : (s.aurora ?? 0) * auroraDark(sun.alt) * (1 - cloud) ** 1.5;
 
     // Himmel.
     const { zenith, horizon } = skyColors(sun.alt);

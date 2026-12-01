@@ -40,6 +40,7 @@ Made by [Agdir](https://agdir.no) (Agdir Drift AS, Arendal).
   phase, clouds, precipitation, fog, thunder, a windsock and frost on the grass
 - **35 hand‑made posters** in the style of 1930s Norwegian travel posters, and 7 shared scenes (coast, fjord, Arctic,
   inland, mountain, national park, island) chosen by location and altitude for the ~4,700 other places
+- **Northern lights** in the sky when the Kp forecast, darkness and a clear sky allow it, with a «God sjanse for nordlys ca. kl. 22» hint
 - **Correct in the Arctic**: polar night, midnight sun and days with only a sunrise or only a sunset
 - **Forecast** from MET Norway: now, 48 hours and the days ahead, what to wear, the official MET warnings (farevarsler) for the place, and radar
   nowcasting: «Regn om ca. 15 min»
@@ -118,6 +119,7 @@ lives in one folder. See [CONTRIBUTING.md](CONTRIBUTING.md) (in Norwegian) and t
 - Station measurements: [NIBIO Landbruksmeteorologisk tjeneste](https://lmt.nibio.no) (LMT)
 - Relief: [Natural Earth](https://www.naturalearthdata.com) and [AWS Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 - Sun and moon formulas: [SunCalc](https://github.com/mourner/suncalc) (BSD‑2) and J. Meeus, *Astronomical Algorithms*
+- Northern lights: planetary Kp index forecast from [NOAA SWPC](https://www.swpc.noaa.gov) (public domain)
 - Lunar eclipses: NASA GSFC
 - Fishing rules: Fiskeridirektoratet (checked every January; see `src/data/fishing-rules.ts`)
 

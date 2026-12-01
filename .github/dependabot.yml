@@ -1,7 +1,10 @@
 # Ukentlige oppdateringer av avhengigheter. Mindre oppdateringer samles i én pull request per økosystem.
+# cooldown: nye versjoner foreslås først etter noen dager, slik at kaprede pakker (som Shai-Hulud) rekker å bli oppdaget
+# og trukket tilbake før de havner her. Sikkerhetsoppdateringer kommer uten ventetid.
 version: 2
 updates:
   - package-ecosystem: bun
+    cooldown: { default-days: 7 }
     directory: /
     schedule: { interval: weekly, day: monday }
     groups:
@@ -14,6 +17,7 @@ updates:
     labels: [avhengigheter]
     commit-message: { prefix: 'avhengigheter' }
   - package-ecosystem: github-actions
+    cooldown: { default-days: 7 }
     directory: /
     schedule: { interval: weekly, day: monday }
     groups:
@@ -22,6 +26,7 @@ updates:
     labels: [ci]
     commit-message: { prefix: 'ci' }
   - package-ecosystem: pip
+    cooldown: { default-days: 7 }
     directory: /scripts
     schedule: { interval: monthly }
     labels: [avhengigheter]

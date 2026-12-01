@@ -12,6 +12,10 @@ export const t = dict({
   more: 'Mer hos Meteorologisk institutt',
   source: 'Farevarsel fra MET Norway',
   close: 'Lukk',
+  nve: { flood: 'Flom', landslide: 'Jordskred', avalanche: 'Snøskred' },
+  degree: (n: number) => `faregrad ${n} (${['', 'liten', 'moderat', 'betydelig', 'stor', 'meget stor'][n] ?? ''})`,
+  sourceNve: 'Varsel fra NVE (varsom.no)',
+  moreNve: 'Mer på varsom.no',
 }, {
   official: 'Farevarsel',
   level: { yellow: 'gult nivå', orange: 'oransje nivå', red: 'raudt nivå' },
@@ -22,4 +26,8 @@ export const t = dict({
   more: 'Meir hos Meteorologisk institutt',
   source: 'Farevarsel frå MET Norway',
   close: 'Lukk',
+  nve: { flood: 'Flaum', landslide: 'Jordskred', avalanche: 'Snøskred' },
+  degree: (n: number) => `faregrad ${n} (${['', 'liten', 'moderat', 'betydeleg', 'stor', 'svært stor'][n] ?? ''})`,
+  sourceNve: 'Varsel frå NVE (varsom.no)',
+  moreNve: 'Meir på varsom.no',
 });

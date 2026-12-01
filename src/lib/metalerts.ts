@@ -2,11 +2,11 @@
 // (src/lib/alerts-edge.ts) gjør MET-svaret om til en liten liste (`slimAlerts`), og nettleseren velger varslene for
 // stedet (`alertsFor`). Varsler på land gjelder kommuner (kommunenummer); varsler til sjøs har bare et område
 // (polygon) og vises for steder ved sjøen som ligger i eller nær det.
-// Flom, jordskred og snøskred varsles av NVE, ikke her.
+// Flom, jordskred og snøskred varsles av NVE (src/lib/nve.ts) og gjøres om til samme form.
 
 export type AlertLevel = 'yellow' | 'orange' | 'red';
 /** Varseltype gruppert slik at våre egne beregnede varsler (src/lib/warnings.ts) for samme fenomen kan skjules. */
-export type AlertKind = 'wind' | 'ice' | 'snow' | 'rain' | 'thunder' | 'fog' | 'cold' | 'heat' | 'sea' | 'fire' | 'other';
+export type AlertKind = 'wind' | 'ice' | 'snow' | 'rain' | 'thunder' | 'fog' | 'cold' | 'heat' | 'sea' | 'fire' | 'flood' | 'landslide' | 'avalanche' | 'other';
 
 export type Alert = {
   id: string;
@@ -26,6 +26,8 @@ export type Alert = {
   munis: string[];
   /** Ytre ringer av området, [lon, lat] med 3 desimaler (~100 m). */
   rings: [number, number][][];
+  /** Hvem som varsler: MET (vær) eller NVE (flom, jordskred, snøskred; src/lib/nve.ts). */
+  src: 'met' | 'nve';
 };
 
 /** MET GeoJSON slik det kommer (løst typet: vi stoler ikke på formen, se slimAlerts). */
@@ -70,6 +72,7 @@ export function slimAlerts(geo: { features?: Feature[] }): Alert[] {
       web: str(p.web),
       munis: Array.isArray(p.municipality) ? (p.municipality as string[]) : [],
       rings: polys.map((poly) => poly[0]!.map(([lon, lat]) => [r3(lon!), r3(lat!)] as [number, number])),
+      src: 'met',
     }];
   });
 }

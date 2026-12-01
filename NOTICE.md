@@ -15,7 +15,7 @@ It does NOT cover:
   Agdir Drift AS).
 - Third-party data and fonts, which keep their own licenses: MET Norway,
   Kartverket and Open-Meteo data (CC BY 4.0), NIBIO LMT measurements,
-  NOAA SWPC Kp index (public domain), Natural Earth (public domain), AWS Terrain Tiles (SRTM, GMTED, ETOPO1;
+  NVE Varsom warnings (NLOD), NOAA SWPC Kp index (public domain), Natural Earth (public domain), AWS Terrain Tiles (SRTM, GMTED, ETOPO1;
   contains modified Copernicus data, see the Tilezen attribution), and the
   fonts under scripts/fonts/ and the @fontsource packages (SIL Open Font License).
 

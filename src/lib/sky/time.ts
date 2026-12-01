@@ -53,3 +53,9 @@ export function peak(alt: (t: number) => number, from: number, to: number): { t:
   for (let t = from; t < to; t += STEP) { const a = alt(t); if (a > best.alt) best = { t, alt: a }; }
   return best;
 }
+
+/** Norsk lokaltid uten tidssone («2026-12-01T07:00:00», slik NVE oppgir den) → UTC ms. */
+export function osloLocal(s: string): number {
+  const [, h = '0', m = '0', sec = '0'] = /T(\d\d):(\d\d)(?::(\d\d))?/.exec(s) ?? [];
+  return osloDayStart(s.slice(0, 10)) + ((+h * 60 + +m) * 60 + +sec) * 1e3;
+}

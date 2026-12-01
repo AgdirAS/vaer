@@ -31,7 +31,7 @@ export function initWeatherPage(root: HTMLElement) {
   const draw = initScene(root);
   const warn = warningChips(ctx);
   // Farevarslene hentes parallelt med været; de er uavhengige av værdataene.
-  officialAlerts(ctx, warn).load();
+  officialAlerts(ctx, warn).load(root.dataset.src || slug);
   // Radar de neste 90 min (MET Nowcast); uten den (Svalbard, radar nede) brukes timesvarselet.
   const cast = precipChip(ctx);
   fetch(`/data/nowcast/${root.dataset.src || slug}.json`, { cache: 'no-cache' })

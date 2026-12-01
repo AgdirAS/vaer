@@ -32,6 +32,14 @@ const src = tx(L,
     `Norge er langt, og klimaet skifter mye: på Vestlandet er vinteren mild og våt, i innlandet på Østlandet er sommeren varm og vinteren kald, og i nord er det midnattssol om sommeren og mørketid om vinteren. Her er ${K.length} klimatall sammenlignet for ${n} byer de siste ti årene (${CLIMATE_YEARS}).`,
     `Noreg er langt, og klimaet skiftar mykje: på Vestlandet er vinteren mild og våt, i innlandet på Austlandet er sommaren varm og vinteren kald, og i nord er det midnattssol om sommaren og mørketid om vinteren. Her er ${K.length} klimatal samanlikna for ${n} byar dei siste ti åra (${CLIMATE_YEARS}).`)}</p>
 
+  <figure class="kl-relief">
+    <img src="/img/relief-slices.svg" width="938" height="608" loading="lazy" decoding="async"
+      alt={tx(L, 'Norges relieff i snitt fra vest mot øst: fjellene i Sør-Norge rundt Galdhøpiggen (2469 m) er høyest, med Oslo, Bergen, Stavanger, Trondheim, Bodø, Tromsø og Kirkenes merket.',
+        'Noregs relieff i snitt frå vest mot aust: fjella i Sør-Noreg kring Galdhøpiggen (2469 m) er høgast, med Oslo, Bergen, Stavanger, Trondheim, Bodø, Tromsø og Kirkenes merkte.')} />
+    <figcaption>{tx(L, 'Fjellene bestemmer mye av klimaet: vest for dem regner det, i le av dem er det tørt, kaldere om vinteren og varmere om sommeren.',
+      'Fjella avgjer mykje av klimaet: vest for dei regnar det, i le av dei er det tørt, kaldare om vinteren og varmare om sommaren.')} <span>{tx(L, 'Høyde', 'Høgd')}: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" rel="noopener">AWS Terrain Tiles</a>, grense: <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>.</span></figcaption>
+  </figure>
+
   <div class="kl-rows">
     {K.map((r) => <ClimateBar r={r} />)}
   </div>
@@ -47,6 +55,11 @@ const src = tx(L,
 </PageLayout>
 
 <style>
+  .kl-relief { margin: 4px 0 28px; max-width: 900px; }
+  .kl-relief img { display: block; width: 100%; height: auto; border-radius: 14px; }
+  .kl-relief figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); max-width: 56em; }
+  .kl-relief figcaption span { color: var(--faint); font-size: 13px; }
+  .kl-relief a { color: inherit; }
   .kl-rows { margin: 8px 0 0; border-bottom: 1px solid var(--glass-line); }
   .kl-th { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .kl-th a { color: #9FE3CF; font-weight: 600; text-decoration: none; }

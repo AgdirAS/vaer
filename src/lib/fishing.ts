@@ -25,11 +25,7 @@ export type FishDay = {
 };
 
 const MIN = 60e3, H = 3600e3;
-/** Vurdering i ord (nb; for andre språk `tf(L).words`). */
-export const WORDS = tf('nb').words;
-/** Periodetype i ord (nb, full: "hovedperiode"; for andre språk `kindOf(L)`). */
-export const KIND = tf('nb').kind;
-export const kindOf = (L: Lang = 'nb') => tf(L).kind;
+export const kindOf = (L: Lang) => tf(L).kind;
 
 /** Dagens start (00:00 Oslo-tid) som ms. */
 function dayStart(key: string) {
@@ -65,7 +61,7 @@ function extremum(f: (t: number) => number, a: number, b: number, max: boolean) 
 }
 
 /** Solunare perioder i løpet av dagen (i tidsrekkefølge). */
-export function periods(key: string, lat: number, lon: number, L: Lang = 'nb'): Period[] {
+export function periods(key: string, lat: number, lon: number, L: Lang): Period[] {
   const w = tf(L).what;
   const tr = moonTransits(key, lat, lon), rs = moonTimes(key, lat, lon);
   const out: Period[] = [];
@@ -82,7 +78,7 @@ export function periods(key: string, lat: number, lon: number, L: Lang = 'nb'): 
 }
 
 /** Dagens vurdering. `hours` — timene i dette stedets varsel (kan være alle, funksjonen velger selv dagen). */
-export function fishDay(key: string, lat: number, lon: number, hours?: Hour[] | null, L: Lang = 'nb'): FishDay {
+export function fishDay(key: string, lat: number, lon: number, hours: Hour[] | null | undefined, L: Lang): FishDay {
   const ps = periods(key, lat, lon, L);
   const y = tf(L).why;
   const reasons: FishDay['reasons'] = [];
@@ -187,7 +183,7 @@ function bestOf(rows: Row[], pick: (r: Row) => FishDay, L: Lang): string {
   return s.best(list.length > 1 ? `${list.slice(0, -1).join(', ')} ${s.and} ${list.at(-1)}` : list[0]!, pick(best[0]!).word);
 }
 /** Setning for forsiden: hvor det blir best fiske i dag og i morgen, hovedperioder (referanse: byen Oslo; dagens, hvis de ikke er forbi ennå). */
-export function fishSummary(rows: Row[], ref: Row, now = new Date(), L: Lang = 'nb'): string {
+export function fishSummary(rows: Row[], ref: Row, now = new Date(), L: Lang): string {
   const s = tf(L).sum;
   const left = ref.today.periods.filter((p) => p.kind === 'major' && p.end > now);
   const per = left.length ? { when: s.today, ps: left } : { when: s.tomorrow, ps: ref.tomorrow.periods.filter((p) => p.kind === 'major') };

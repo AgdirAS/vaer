@@ -26,7 +26,7 @@ function ahead(hours: Hour[], now: number, h: number): Hour[] {
 }
 
 /** "Regnet gir seg ca. kl. 03:00" / "Snø fra ca. kl. 14:00"; tom hvis ingenting endrer seg de neste 12 t. */
-export function precipNote(hours: Hour[], now = Date.now(), L: Lang = 'nb'): string {
+export function precipNote(hours: Hour[], now = Date.now(), L: Lang): string {
   const T = bx(L);
   const hs = ahead(hours, now, 24).filter((x) => x.span === 1);
   if (hs.length < 3) return '';
@@ -62,7 +62,7 @@ export type Warning = { level: 1 | 2; title: string; text: string; when: string 
  * - Nedbør: regn ≥ 15 mm på 12 t eller ≥ 7 mm på en time; snø (vann) ≥ 5 mm på 12 t (~5 cm), ≥ 10 mm oransje.
  * - Torden: sannsynlighet ≥ 30%. Tåke: ≥ 50% tåkeareal eller tåkesymbol ≥ 2 t.
  */
-export function warnings(hours: Hour[], now = Date.now(), L: Lang = 'nb'): Warning[] {
+export function warnings(hours: Hour[], now = Date.now(), L: Lang): Warning[] {
   const hs = ahead(hours, now, 24);
   if (!hs.length) return [];
   const T = bx(L);

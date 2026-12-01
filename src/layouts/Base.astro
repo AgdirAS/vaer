@@ -5,7 +5,7 @@ import '@fontsource-variable/figtree/wght.css';
 import '../styles/global.css';
 import Install from '../components/Install.astro';
 import { HTML_LANG, href, langOf, OG_LOCALE } from '../i18n';
-import { SITE_NAME, t } from '../i18n/common';
+import { pageTitle, t } from '../i18n/common';
 
 interface Props {
   title: string; description: string; image?: string; jsonld?: Record<string, unknown>[];
@@ -19,7 +19,7 @@ interface Props {
 const { title, description, image = '/img/og.jpg', jsonld = [], ogTitle = title, ogUrl = true, alternates = true } = Astro.props;
 const L = langOf(Astro.url);
 // Nettstedsnavnet legges på her, ett sted for alle sider (sidene sender bare sin egen del).
-const brand = (s: string) => `${s} · ${t(L).siteName}`;
+const brand = (s: string) => pageTitle(L, s);
 // build.format 'file' bygger /oslo.html, men Pages viser den som /oslo (det samme gjør sitemap.xml): canonical uten .html.
 const path = Astro.url.pathname.replace(/(\/index)?(\.html)?\/?$/, '') || '/';
 const canonical = new URL(href(L, path), Astro.site);
@@ -50,7 +50,7 @@ const imageUrl = new URL(`${image}?v=${new Date().toISOString().slice(0, 13).rep
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:site_name" content={t(L).siteName} />
     <meta property="og:locale" content={OG_LOCALE[L]} />
     <meta property="og:locale:alternate" content={OG_LOCALE[L === 'nn' ? 'nb' : 'nn']} />
     <meta property="og:title" content={brand(ogTitle)} />

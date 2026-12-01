@@ -13,7 +13,7 @@ const now = new Date();
 const today = dayKey(now);
 const year = Number(today.slice(0, 4));
 // Oslo.
-const mp = moonPhase(now, 59.91, 10.74);
+const mp = moonPhase(now, 59.91, 10.74, L);
 const name = phaseName(L, mp.phase);
 const pct = Math.round(mp.fraction * 100);
 // Fra 1. januar kl. 00:00 norsk tid (UTC+1).
@@ -42,7 +42,7 @@ const description = tx(L,
   `No er det ${name}, ${pct} % opplyst.${nFull ? ` Neste fullmåne ${when(nFull.date)}.` : ''} Månekalender for ${year} og ${year + 1} i norsk tid.`);
 const h1 = tx(L, 'Månefaser og fullmåne', 'Månefasar og fullmåne');
 const crumbs: [string, string][] = [['Månen', '/maane']];
-const jsonld = [websiteLd(), ...pageLd(h('/maane'), h1, description, crumbs)];
+const jsonld = [websiteLd(L), ...pageLd(h('/maane'), h1, description, crumbs)];
 ---
 <PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs}>
   <h1>{h1}</h1>

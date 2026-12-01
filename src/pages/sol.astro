@@ -42,7 +42,7 @@ const description = tx(L,
   `Soloppgang og solnedgang i dag i ${places.length} norske byar. I Oslo står sola opp ${t(oslo.d.rise)} og går ned ${t(oslo.d.set)}, dagen er ${dur(L, oslo.d.day)}. I morgon ${range(osloTomorrow)}. Solkverv, jamndøgn, midnattssol og mørketid ${year}.`);
 const h1 = tx(L, 'Soloppgang og solnedgang i Norge', 'Soloppgang og solnedgang i Noreg');
 const crumbs: [string, string][] = [['Sol', '/sol']];
-const jsonld = [websiteLd(), ...pageLd(h('/sol'), h1, description, crumbs)];
+const jsonld = [websiteLd(L), ...pageLd(h('/sol'), h1, description, crumbs)];
 ---
 <PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs}>
   <div class="sun-fresh" data-sun-built={today}>

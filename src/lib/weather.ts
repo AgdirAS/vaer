@@ -1,6 +1,7 @@
 // Felles ting for værsidene (/<sted>): datatyper (skrives av scripts/weather.ts),
 // met.no-symbolnavn (src/i18n/weather.ts) og ikoner, formatering, soloppgang og solnedgang.
 import { moonPosition, sunPosition } from './sky/astro';
+import { crossings, dayKey, osloDay, peak } from './sky/time';
 import type { Lang } from '../i18n';
 import { lx } from '../i18n/weather';
 
@@ -40,7 +41,7 @@ export type Summary = {
 const base = (code: string) => code.replace(/_(day|night|polartwilight)$/, '');
 
 /** met.no-symbol i ord (som yr.no), f.eks. "lightrainshowers_day" → "lette regnbyger". */
-export function label(code: string | null, L: Lang = 'nb'): string {
+export function label(code: string | null, L: Lang): string {
   if (!code) return '';
   const b = base(code), t = lx(L);
   const thunder = b.includes('andthunder');
@@ -106,11 +107,11 @@ export function temp(t: number | null | undefined, deg = '°'): string {
 export const num = (n: number, digits = 1) => n.toLocaleString('nb-NO', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 
 /** Vindretning (hvor den blåser fra) i ord: "sørvestlig" / "sørvestleg". */
-export const windDir = (deg: number, L: Lang = 'nb') => lx(L).dirs[Math.round(deg / 45) % 8]!;
-export const windDirShort = (deg: number, L: Lang = 'nb') => lx(L).dirsShort[Math.round(deg / 45) % 8]!;
+export const windDir = (deg: number, L: Lang) => lx(L).dirs[Math.round(deg / 45) % 8]!;
+export const windDirShort = (deg: number, L: Lang) => lx(L).dirsShort[Math.round(deg / 45) % 8]!;
 
 /** Vindstyrke i ord, omtrent etter Beaufort-skalaen (m/s): stille, svak vind, bris, frisk bris, kuling, storm. */
-export function windWord(ms: number, L: Lang = 'nb'): string {
+export function windWord(ms: number, L: Lang): string {
   const w = lx(L).wind;
   return w[ms < 0.5 ? 0 : ms < 3.4 ? 1 : ms < 8 ? 2 : ms < 10.8 ? 3 : ms < 17.2 ? 4 : ms < 24.5 ? 5 : 6]!;
 }
@@ -127,17 +128,13 @@ export function feelsLike(t: number, ms: number, hum: number): number {
   return t;
 }
 
-export function uvWord(uv: number, L: Lang = 'nb'): string {
+export function uvWord(uv: number, L: Lang): string {
   return lx(L).uv[uv < 3 ? 0 : uv < 6 ? 1 : uv < 8 ? 2 : uv < 11 ? 3 : 4]!;
 }
 
-export const TZ = 'Europe/Oslo';
-// "14:05" (en-GB h23: lik i alle nettlesere; nb-NO gir i noen ICU "14.05" eller "kl. 14:05").
-export const hhmm = (d: Date | string) => new Date(d).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-export const hourOf = (d: Date | string) => Number(new Date(d).toLocaleString('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }));
-export const dayKey = (d: Date | string) => new Date(d).toLocaleDateString('sv-SE', { timeZone: TZ });
+export { TZ, hhmm, hourOf, dayKey } from './sky/time';
 /** "2026-11-21" → { wd: "lørdag", date: "21. november" }, i dag / i morgen hver for seg. */
-export function dayName(key: string, today = dayKey(new Date()), L: Lang = 'nb'): { wd: string; date: string; rel: string | null } {
+export function dayName(key: string, today = dayKey(new Date()), L: Lang): { wd: string; date: string; rel: string | null } {
   const t0 = lx(L);
   const [y, m, d] = key.split('-').map(Number) as [number, number, number];
   const dt = new Date(Date.UTC(y, m - 1, d, 12));
@@ -146,68 +143,36 @@ export function dayName(key: string, today = dayKey(new Date()), L: Lang = 'nb')
   return { wd: t0.weekdays[dt.getUTCDay()]!, date: `${d}. ${t0.months[m - 1]}`, rel: diff >= 0 && diff <= 2 ? t0.rel[diff]! : null };
 }
 
+const toDate = (t: number | null) => (t == null ? null : new Date(t));
+
 /** Soloppgang og solnedgang (solens øvre kant ved horisonten, −0,833°) for gitt dag i Oslo-tid. I mørketid
  *  rise og set er null og day 0; i midnattssol null og day 1440; på overgangsdager kan bare én finnes. */
 export function sunTimes(key: string, lat: number, lon: number): { rise: Date | null; set: Date | null; noon: Date; day: number } {
   const alt = (t: number) => sunPosition(new Date(t), lat, lon).alt + 0.833;
-  // Dagen i Oslo-tid: fra 00:00 til 24:00 (vinter UTC+1, sommer +2; søker med margin rundt det).
-  const start = new Date(`${key}T00:00:00Z`).valueOf() - 3 * 3600e3;
-  const step = 10 * 60e3;
-  // Dagsgrenser i Oslo-tid (dayKey er treg, så ikke i hvert steg, men én gang med UTC-forskyvning).
-  const off = (t: number) => (dayKey(new Date(t)) === key ? 0 : 1);
-  let d0 = start; while (off(d0) && d0 < start + 4 * 3600e3) d0 += 3600e3;
-  const d1 = d0 + 24 * 3600e3;
-  let rise: Date | null = null, set: Date | null = null, noon = start, best = -99;
-  for (let t = start; t < start + 27 * 3600e3; t += step) {
-    const a = alt(t), b = alt(t + step);
-    if (a > best) { best = a; noon = t; }
-    if (t < d0 || t >= d1) continue;
-    if (a < 0 && b >= 0 && !rise) rise = new Date(bisect(alt, t, t + step));
-    if (a >= 0 && b < 0 && !set) set = new Date(bisect(alt, t, t + step));
-  }
+  const [d0, d1] = osloDay(key);
+  const c = crossings(alt, d0, d1), top = peak(alt, d0, d1);
+  const rise = toDate(c.rise), set = toDate(c.set);
   // Overgangsdager (bare opp eller bare ned): sola over horisonten fra oppgang til midnatt eller fra midnatt til nedgang.
-  const day = rise && set ? (set > rise ? (set.valueOf() - rise.valueOf()) / 60e3 : 1440 - (rise.valueOf() - set.valueOf()) / 60e3)
-    : rise ? (d1 - rise.valueOf()) / 60e3 : set ? (set.valueOf() - d0) / 60e3 : best > 0 ? 1440 : 0;
-  return { rise, set, noon: new Date(noon), day };
+  const day = c.rise != null && c.set != null ? (c.set > c.rise ? (c.set - c.rise) / 60e3 : 1440 - (c.rise - c.set) / 60e3)
+    : c.rise != null ? (d1 - c.rise) / 60e3 : c.set != null ? (c.set - d0) / 60e3 : top.alt > 0 ? 1440 : 0;
+  return { rise, set, noon: new Date(top.t), day };
 }
 /** Skumringsgrenser: øyeblikk da solens sentrum krysser -6° (borgerlig), -12° (nautisk), -18° (astronomisk); up = morgen-, down = kveldskryssing (null hvis ingen, f.eks. på hvite netter). */
-export function twilightTimes(key: string, lat: number, lon: number, L: Lang = 'nb'): { name: string; up: Date | null; down: Date | null }[] {
+export function twilightTimes(key: string, lat: number, lon: number, L: Lang): { name: string; up: Date | null; down: Date | null }[] {
   const names = lx(L).twilight;
-  const start = new Date(`${key}T00:00:00Z`).valueOf() - 3 * 3600e3;
-  let d0 = start; while (dayKey(new Date(d0)) !== key && d0 < start + 4 * 3600e3) d0 += 3600e3;
-  const step = 10 * 60e3;
+  const [d0, d1] = osloDay(key);
   return ([[names[0]!, -6], [names[1]!, -12], [names[2]!, -18]] as const).map(([name, deg]) => {
-    const alt = (t: number) => sunPosition(new Date(t), lat, lon).alt - deg;
-    let up: Date | null = null, down: Date | null = null;
-    for (let t = d0; t < d0 + 24 * 3600e3; t += step) {
-      const a = alt(t), b = alt(t + step);
-      if (a < 0 && b >= 0 && !up) up = new Date(bisect(alt, t, t + step));
-      if (a >= 0 && b < 0 && !down) down = new Date(bisect(alt, t, t + step));
-    }
-    return { name, up, down };
+    const c = crossings((t) => sunPosition(new Date(t), lat, lon).alt - deg, d0, d1);
+    return { name, up: toDate(c.rise), down: toDate(c.set) };
   });
 }
 /** Månens opp- og nedgang for gitt dag i Oslo-tid (sentrum ved horisonten; ±2 min). */
 export function moonTimes(key: string, lat: number, lon: number): { rise: Date | null; set: Date | null } {
-  const alt = (t: number) => moonPosition(new Date(t), lat, lon).alt;
-  const start = new Date(`${key}T00:00:00Z`).valueOf() - 3 * 3600e3;
-  let d0 = start; while (dayKey(new Date(d0)) !== key && d0 < start + 4 * 3600e3) d0 += 3600e3;
-  const step = 10 * 60e3;
-  let rise: Date | null = null, set: Date | null = null;
-  for (let t = d0; t < d0 + 24 * 3600e3; t += step) {
-    const a = alt(t), b = alt(t + step);
-    if (a < 0 && b >= 0 && !rise) rise = new Date(bisect(alt, t, t + step));
-    if (a >= 0 && b < 0 && !set) set = new Date(bisect(alt, t, t + step));
-  }
-  return { rise, set };
-}
-function bisect(f: (t: number) => number, a: number, b: number) {
-  const up = f(a) < f(b);
-  for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if ((f(m) < 0) === up) a = m; else b = m; }
-  return (a + b) / 2;
+  const c = crossings((t) => moonPosition(new Date(t), lat, lon).alt, ...osloDay(key));
+  return { rise: toDate(c.rise), set: toDate(c.set) };
 }
 
-export function moonPhase(now: Date, lat: number, lon: number, L: Lang = 'nb'): { name: string; fraction: number; phase: number } {
+export function moonPhase(now: Date, lat: number, lon: number, L: Lang): { name: string; fraction: number; phase: number } {
   const m = moonPosition(now, lat, lon);
   const p = m.phase;
   const name = lx(L).phases[p < 0.03 || p > 0.97 ? 0 : p < 0.22 ? 1 : p < 0.28 ? 2 : p < 0.47 ? 3 : p < 0.53 ? 4 : p < 0.72 ? 5 : p < 0.78 ? 6 : 7]!;

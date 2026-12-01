@@ -6,11 +6,12 @@
 // `text` — delingstekst for tekstsider (ellers fra landskapet: temperatur og vær).
 // `label` — knappetekst i stedet for adressen (på tekstsider "Del").
 import { href, langOf } from '../i18n';
+import { SITE } from '../lib/site';
 import { dl } from '../i18n/weather';
 interface Props { slug: string; name: string; text?: string; label?: string }
 const { slug, name, text, label } = Astro.props;
 const L = langOf(Astro.url), T = dl(L);
-const pageUrl = `https://vaer.agdir.no${href(L, `/${slug}`)}`;
+const pageUrl = `${SITE}${href(L, `/${slug}`)}`;
 ---
 <div class="dl" data-share={slug} data-name={name} data-text={text}>
   <button type="button" class="dl-btn glass press" data-share-btn aria-haspopup="menu" aria-expanded="false" title={T.title}>
@@ -35,6 +36,7 @@ const pageUrl = `https://vaer.agdir.no${href(L, `/${slug}`)}`;
 
 <script>
   import { href, langOf } from '../i18n';
+  import { SITE } from '../lib/site';
   import { dl } from '../i18n/weather';
   const L = langOf(location), T = dl(L);
   // ÅÅMMDDTT etter UTC: samme time som versjonen av OG-bildet (Base.astro).
@@ -48,7 +50,7 @@ const pageUrl = `https://vaer.agdir.no${href(L, `/${slug}`)}`;
     // Hvis glidebryteren står på en annen tid (?t=…, WeatherPage.astro), deles den.
     const url = () => {
       const t = new URLSearchParams(location.search).get('t');
-      return `https://vaer.agdir.no${href(L, `/${slug}`)}?s=${hourKey()}${t ? `&t=${encodeURIComponent(t).replace(/%3A/g, ':')}` : ''}`;
+      return `${SITE}${href(L, `/${slug}`)}?s=${hourKey()}${t ? `&t=${encodeURIComponent(t).replace(/%3A/g, ':')}` : ''}`;
     };
     const text = () => {
       if (root.dataset.text) return root.dataset.text;

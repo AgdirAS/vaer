@@ -1,7 +1,5 @@
 // Felles tekster: Base/PageLayout (topptekst, bunntekst), språkvelger, 404.
-import { dict } from './index';
-
-export const SITE_NAME = 'Været fra Agdir';
+import { dict, type Lang } from './index';
 
 export const t = dict({
   crumbs: 'Brødsmulesti',
@@ -38,3 +36,6 @@ export const t = dict({
   siteName: 'Været frå Agdir',
   madeBy: 'Eit produkt frå',
 });
+
+/** Sidetittel med nettstedsnavnet: «Oslo · Været fra Agdir». Brukes av Base.astro og nettleserskript som endrer document.title. */
+export const pageTitle = (L: Lang, s: string) => `${s} · ${t(L).siteName}`;

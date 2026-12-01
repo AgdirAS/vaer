@@ -4,12 +4,11 @@
 // county = fylkesnummer), `localities` (steder; k = stedsnummer, muni = kommunenummer, county = fylkesnummer).
 // Kjøres sjelden, for hånd: bun scripts/localities.ts
 // Adressene (slug) er stabile: hvis et sted (stedsnummer) allerede står i filen, beholder det sin slug, også om det dukker opp et nytt navnesøsken.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { places } from '../src/data/places';
+import { UA } from '../src/lib/site';
 
 const OUT = 'src/data/localities.json';
 const SOURCE = 'Kartverket stedsnavn og kommuneinfo (CC BY 4.0)';
-const UA = { 'User-Agent': 'vaer.agdir.no/1.0 (+https://vaer.agdir.no)' };
 const FK = 'https://api.kartverket.no/kommuneinfo/v1/fylkerkommuner';
 const STED = 'https://api.kartverket.no/stedsnavn/v1/sted';
 const PER_PAGE = 500; // API-maksimum
@@ -21,7 +20,7 @@ const SAME_PLACE_KM = 3; // samme navn nærmere enn dette i ulike typer (by + te
 
 async function json<T>(url: string): Promise<T> {
   for (let i = 0; ; i++) {
-    const r = await fetch(url, { headers: UA });
+    const r = await fetch(url, { headers: { 'User-Agent': UA } });
     if (r.ok) return r.json() as Promise<T>;
     if (i >= 3) throw new Error(`${url}: ${r.status}`);
     await Bun.sleep(2000 * (i + 1));
@@ -97,7 +96,7 @@ const citySet = new Set(places.map((p) => p.slug));
 const countiesOut = counties.map((n) => { const s = slugify(n.n); return { k: n.k, n: n.n, slug: citySet.has(s) ? `${s}-fylke` : s }; });
 const countySlugBy = new Map(countiesOut.map((n) => [n.k, slugify(n.n)]));
 
-const prev = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : null;
+const prev = await Bun.file(OUT).json().catch(() => null);
 const old = prev?.source === SOURCE ? new Map((prev.localities as V[]).map((v) => [v.k, v.slug])) : new Map<string, string>();
 const RESERVED = new Set([
   'sol', 'maane', 'steder', 'fiske', 'klima', 'om-oss', 'vilkar', 'personvern', 'informasjonskapsler', 'nn', 'dev',
@@ -127,6 +126,6 @@ const localities: V[] = dedup.map((v) => {
 });
 localities.sort((a, b) => a.n.localeCompare(b.n, 'nb') || a.slug.localeCompare(b.slug));
 
-writeFileSync(OUT, JSON.stringify({ source: SOURCE, fetched: new Date().toISOString().slice(0, 10), counties: countiesOut, municipalities, localities }));
+await Bun.write(OUT, JSON.stringify({ source: SOURCE, fetched: new Date().toISOString().slice(0, 10), counties: countiesOut, municipalities, localities }));
 const c = (t: string) => localities.filter((v) => v.t === t).length;
 console.log(`${OUT}: ${localities.length} steder (by ${c('by')}, tettsted ${c('tettsted')}, grend/tettbebyggelse ${c('grend')}), kommuner ${municipalities.length}, fylker ${countiesOut.length}; med egen side ${fixed.size}`);

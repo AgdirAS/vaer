@@ -9,7 +9,8 @@ import { SOURCE, placeSlugs, dirIdx, dirNames, dirTo, fylkeLoc, neighbours, coun
 import { href, langOf } from '../i18n';
 import type { PlaceKind } from '../data/places';
 import Measurements from './Measurements.astro';
-import { t as tt, SITE } from '../i18n/places';
+import { t as tt } from '../i18n/places';
+import { t as tc } from '../i18n/common';
 
 interface Props { v: Locality; crumbs: [string, string][]; kind?: PlaceKind }
 const { v, crumbs, kind } = Astro.props;
@@ -37,7 +38,7 @@ const xy = (n: number) => n.toFixed(3).replace('.', ',');
 <section class="vt" aria-labelledby="vt-h">
   <div class="vt-in">
     <nav aria-label={T.crumbs} class="vt-crumbs">
-      <a href={href(L, '/')}>{SITE}</a>{crumbs.map(([n, u], i) => <><span aria-hidden="true"> › </span>{i === crumbs.length - 1 ? <span aria-current="page">{n}</span> : <a href={u}>{n}</a>}</>)}
+      <a href={href(L, '/')}>{tc(L).siteName}</a>{crumbs.map(([n, u], i) => <><span aria-hidden="true"> › </span>{i === crumbs.length - 1 ? <span aria-current="page">{n}</span> : <a href={u}>{n}</a>}</>)}
     </nav>
     <h2 id="vt-h">{v.n}</h2>
     <p class="vt-lead">

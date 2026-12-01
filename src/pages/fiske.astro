@@ -35,7 +35,7 @@ const obs = observations(L);
 const path = href(L, '/fiske');
 const title = M.title;
 const description = M.desc(ref.f.word, maj[0] ? span(maj[0]) : '');
-const jsonld = [websiteLd(), ...pageLd(path, M.ldName, description, [[T.page.crumb, '/fiske']])];
+const jsonld = [websiteLd(L), ...pageLd(path, M.ldName, description, [[T.page.crumb, '/fiske']])];
 ---
 <PageLayout title={title} description={description} image="/img/og/fishing.jpg" jsonld={jsonld} crumbs={[[T.page.crumb, path]]} wide ogUrl={false} share={{ slug: path.slice(1), name: T.page.norway, text: M.shareText }}>
   <div class="zv-lay">

@@ -8,12 +8,13 @@
 // Skriver i mappen dirname(WEATHER_OUT) (standard .data/):
 //   <slug>.json  prognose for ett sted
 //   summary.json   48 t og dager for alle steder (forsiden)
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { renameSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import dns from 'node:dns';
 import { places, type Place } from '../src/data/places';
 import type { CityData } from '../src/lib/weather';
-import { buildCity, buildSummary, metnoUrl, UA, type MetnoBody } from '../src/lib/metno';
+import { buildCity, buildSummary, metnoUrl, type MetnoBody } from '../src/lib/metno';
+import { UA } from '../src/lib/site';
 
 // Noen nettverk mangler IPv6, og api.met.no har en AAAA-post: uten dette prøver Bun IPv6 og får ECONNREFUSED.
 dns.setDefaultResultOrder('ipv4first');
@@ -24,8 +25,7 @@ const now = new Date();
 
 async function one(p: Place): Promise<CityData | null> {
   const file = join(DIR, `${p.slug}.json`);
-  let prev: CityData | null = null;
-  try { prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null; } catch { prev = null; }
+  let prev = (await Bun.file(file).json().catch(() => null)) as CityData | null;
   if (prev && !prev.days) prev = null;
   if (prev?.expires && new Date(prev.expires) > now && !force) return prev;
 
@@ -35,7 +35,7 @@ async function one(p: Place): Promise<CityData | null> {
   if (res.status === 304 && prev) {
     const e = res.headers.get('expires');
     const o = { ...prev, fetched: now.toISOString(), expires: e ? new Date(e).toISOString() : null };
-    save(file, o);
+    await save(file, o);
     return o;
   }
   if (!res.ok) {
@@ -43,13 +43,13 @@ async function one(p: Place): Promise<CityData | null> {
     return prev;
   }
   const o = buildCity(p, (await res.json()) as MetnoBody, { fetched: now, lastModified: res.headers.get('last-modified'), expires: res.headers.get('expires') }, now);
-  save(file, o);
+  await save(file, o);
   return o;
 }
 
-function save(file: string, o: unknown) {
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file + '.tmp', JSON.stringify(o));
+/** Atomisk: skriv til .tmp (Bun.write lager mappen) og bytt navn, så dev-serveren aldri leser en halv fil. */
+async function save(file: string, o: unknown) {
+  await Bun.write(file + '.tmp', JSON.stringify(o));
   renameSync(file + '.tmp', file);
 }
 
@@ -58,6 +58,6 @@ for (const p of places) {
   try { const o = await one(p); if (o) out.push(o); } catch (e) { console.error(p.slug, String(e)); }
   await new Promise((r) => setTimeout(r, 150)); // høflig mot met.no
 }
-save(join(DIR, 'summary.json'), buildSummary(out, now));
+await save(join(DIR, 'summary.json'), buildSummary(out, now));
 console.log('vær:', out.length, 'av', places.length, 'steder →', DIR);
 if (!out.length) process.exit(1);

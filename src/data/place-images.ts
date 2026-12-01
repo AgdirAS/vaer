@@ -22,5 +22,3 @@ for (const [path, img] of Object.entries(files)) {
 export const imagesOf = (slug: string): SeasonImages[] =>
   [...(bySlug.get(slug)?.values() ?? [])].filter((x): x is SeasonImages => !!x.day);
 
-/** Alle steder som har minst ett bilde. */
-export const slugsWithImages = () => [...bySlug.keys()].filter((s) => imagesOf(s).length > 0);

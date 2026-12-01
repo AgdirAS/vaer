@@ -50,7 +50,7 @@ const title = P.title(place.loc);
 const description = P.desc(place.loc, t0.word, majors(t0)[0] ? span(majors(t0)[0]!) : '');
 const path = href(L, `/${place.slug}/fiske`);
 const pl = cv.city ? placeLd(places.find((p) => p.slug === cv.slug)!, L) : null;
-const jsonld = [websiteLd(), ...(pl ? [pl] : []), ...pageLd(path, P.ldName(place.loc), description, [[place.name, `/${place.slug}`], [P.crumb, `/${place.slug}/fiske`]], pl ? { '@id': pl['@id'] } : undefined)];
+const jsonld = [websiteLd(L), ...(pl ? [pl] : []), ...pageLd(path, P.ldName(place.loc), description, [[place.name, `/${place.slug}`], [P.crumb, `/${place.slug}/fiske`]], pl ? { '@id': pl['@id'] } : undefined)];
 // "Når biter det": neste periode, "Hva tar jeg på" og temperatur til knappen (nettleseren regner om fra de innebygde dataene).
 const ps = [...near[0]!.periods, ...(near[1]?.periods ?? [])].map(toPJ);
 const hj = hours ? toHJ(hours, now.valueOf()) : [];

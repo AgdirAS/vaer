@@ -96,8 +96,6 @@ export const places: Place[] = Object.entries(data)
 export const placeBySlug = (s: string) => places.find((p) => p.slug === s);
 /** Steder som har undersiden (sol / fiske). */
 export const placesWith = (page: SubPage) => places.filter((p) => p.pages.includes(page));
-/** Steder med merke på forsidekartet. */
-export const mapPlaces = places.filter((p) => p.map);
 /** Byene (kind 'by'): nærmeste by for bygder uten egne data. */
 export const cities = places.filter((p) => p.kind === 'by');
 

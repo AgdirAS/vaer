@@ -1,10 +1,6 @@
 // Steder (src/lib/localities.ts, Locality.astro, County.astro, PlaceInfo.astro, [place].astro, [...locality].astro, steder.astro).
 import { dict } from './index';
 
-import { SITE_NAME } from './common';
-/** Varemerket på slutten av sidetittelen og i starten av stien. */
-export const SITE = SITE_NAME;
-
 const pl = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const t = dict({

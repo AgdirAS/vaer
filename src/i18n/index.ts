@@ -5,7 +5,6 @@
 // melder fra hvis en nynorsk-tekst mangler.
 export type Lang = 'nb' | 'nn';
 export const LANGS: Lang[] = ['nb', 'nn'];
-export const DEFAULT: Lang = 'nb';
 
 const NN = /^\/nn(\/|\.html$|$)/;
 /** Språk ut fra adressen (URL, Location eller sti). */

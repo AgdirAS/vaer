@@ -3,6 +3,7 @@
 import type { APIRoute } from 'astro';
 import { nibioJson } from '../../../lib/nibio-edge';
 import { stations } from '../../../lib/nibio';
+import { waitUntilOf } from '../../../lib/site';
 
 export const prerender = false;
 
@@ -17,7 +18,6 @@ const headers = {
 export const GET: APIRoute = async ({ params, locals }) => {
   const m = /^(\d{1,5})\.json$/.exec(String(params.id || ''));
   if (!m || !stations.some((s) => s.id === Number(m[1]))) return new Response('Ikke funnet', { status: 404 });
-  const ctx = (locals as { cfContext?: { waitUntil(p: Promise<unknown>): void } }).cfContext;
-  const body = await nibioJson(Number(m[1]), ctx ? (p) => ctx.waitUntil(p) : undefined).catch(() => null);
+  const body = await nibioJson(Number(m[1]), waitUntilOf(locals)).catch(() => null);
   return body ? new Response(body, { headers }) : new Response('NIBIO er ikke tilgjengelig', { status: 502 });
 };

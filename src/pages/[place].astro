@@ -15,7 +15,7 @@ import { pageLd, placeLd, websiteLd } from '../lib/seo';
 import { temp } from '../lib/weather';
 import { localityOfPlace, fylkeLoc, counties, countyOf, type County as N } from '../lib/localities';
 import { href, langOf } from '../i18n';
-import { t as tt, SITE } from '../i18n/places';
+import { t as tt } from '../i18n/places';
 
 type Props = { kind: 'city'; place: Place } | { kind: 'county'; county: N };
 export function getStaticPaths() {
@@ -36,7 +36,7 @@ const T = tt(L);
   const description = describe(place, now, new Date(), L);
   const ogTitle = now ? `${place.name}: ${temp(now.hour.temp)}${now.what ? `, ${now.what}` : ''}` : title;
   const path = href(L, `/${place.slug}`);
-  const jsonld = [websiteLd(), placeLd(place, L), ...pageLd(path, T.vaeret(place.loc), description, [[place.name, `/${place.slug}`]], { '@id': placeLd(place, L)['@id'] })];
+  const jsonld = [websiteLd(L), placeLd(place, L), ...pageLd(path, T.vaeret(place.loc), description, [[place.name, `/${place.slug}`]], { '@id': placeLd(place, L)['@id'] })];
   // Under landskapet samme blokk som for bygder (sol, naboer) pluss byens historie og klima.
   const v = localityOfPlace(place);
   const nv = countyOf(v);
@@ -50,6 +50,6 @@ const T = tt(L);
   const title = `${T.fTitle(loc)}`;
   const description = T.fDesc(loc);
   const crumbs: [string, string][] = [[T.steder, href(L, '/steder')], [county.n, href(L, `/${county.slug}`)]];
-  const jsonld = [websiteLd(), ...pageLd(href(L, `/${county.slug}`), T.vaeret(loc), description, crumbs)];
+  const jsonld = [websiteLd(L), ...pageLd(href(L, `/${county.slug}`), T.vaeret(loc), description, crumbs)];
   return <PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs}><CountyPage county={county} /></PageLayout>;
 })()}

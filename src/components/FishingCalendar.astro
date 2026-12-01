@@ -6,7 +6,7 @@ import { moonIcon } from '../lib/facts';
 import type { FishingPlace } from '../lib/fishing-places';
 import { href, langOf } from '../i18n';
 import { t as tf } from '../i18n/fishing';
-import { SITE_NAME } from '../i18n/common';
+import { t as tc } from '../i18n/common';
 
 interface Props { cv?: FishingPlace; year?: number; grid?: string; qr?: string; today: string; m0?: number }
 const { cv, year, grid = '', qr = '', today, m0 = 1 } = Astro.props;
@@ -22,7 +22,7 @@ const fiskeUrl = cv ? href(L, `/${cv.slug}/fiske`) : '';
       <p class="zk-leg"><span class="zk-sw h2"></span> {K.leg.avg} <span class="zk-sw h3"></span> {K.leg.mid} <span class="zk-sw h4"></span> {K.leg.good} · <b class="zk-lt">10:26</b> {K.leg.time} · <span set:html={moonIcon(0.5, 1, 11)} /> {K.leg.full} · <span set:html={moonIcon(0, 0, 11)} /> {K.leg.new} · <span set:html={moonIcon(0.25, 0.5, 11)} /> <span set:html={moonIcon(0.75, 0.5, 11)} /> {K.leg.quarters}</p>
     </div>
     <figure class="zk-qr">
-      <p class="zk-logo" aria-hidden="true"><span class="zk-mark"></span>{SITE_NAME}</p>
+      <p class="zk-logo" aria-hidden="true"><span class="zk-mark"></span>{tc(L).siteName}</p>
       <span class="zk-qrsvg" data-k="qr" set:html={qr} />
       <figcaption>{K.qr} <b data-k="url">vaer.agdir.no<wbr />{fiskeUrl}</b></figcaption>
     </figure>
@@ -35,7 +35,8 @@ const fiskeUrl = cv ? href(L, `/${cv.slug}/fiske`) : '';
 
 <script>
   import QR from 'qrcode';
-  import { SITE_NAME } from '../i18n/common';
+  import { pageTitle } from '../i18n/common';
+  import { SITE } from '../lib/site';
   import { cities } from '../data/places';
   import { fishCalendarHtml, firstMonth } from '../lib/fish-calendar';
   import { hourly, type CityData } from '../lib/weather';
@@ -57,7 +58,7 @@ const fiskeUrl = cv ? href(L, `/${cv.slug}/fiske`) : '';
       const near = cities.reduce((b, p) => (kmBetween(p, h) < kmBetween(b, h) ? p : b));
       const other = year === Number(today.slice(0, 4)) ? year + 1 : year - 1;
       const fiskeUrl = href(L, `/${slug}/fiske`);
-      document.title = `${K.title} ${year} · ${h.n} · ${SITE_NAME}`;
+      document.title = pageTitle(L, `${K.title} ${year} · ${h.n}`);
       set('year', String(year)); set('name', h.n); set('foot', K.foot(`${year} · ${h.n}`));
       set('url', `vaer.agdir.no<wbr>${fiskeUrl}`, true);
       const oa = document.querySelector<HTMLAnchorElement>('[data-k="other"]')!; oa.href = `${href(L, '/fiske/kalender')}?sted=${encodeURIComponent(slug)}&ar=${other}`; oa.textContent = K.other(other);
@@ -65,7 +66,7 @@ const fiskeUrl = cv ? href(L, `/${cv.slug}/fiske`) : '';
       document.querySelector<HTMLElement>('[data-print]')!.dataset.print = `${K.file}-${year}-${slug}`;
       const m0 = firstMonth(year, today), pp = document.querySelector<HTMLElement>('[data-pastp]')!;
       pp.hidden = m0 <= 1; if (m0 > 1) set('past', `${T.months[0]} – ${T.months[m0 - 2]}`);
-      QR.toString(`https://vaer.agdir.no${fiskeUrl}`, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }).then((svg) => set('qr', svg, true)).catch(() => {});
+      QR.toString(`${SITE}${fiskeUrl}`, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }).then((svg) => set('qr', svg, true)).catch(() => {});
       const draw = (d: CityData | null) => { box.innerHTML = fishCalendarHtml({ year, lat: h.lat, lon: h.lon, slug, today, hours: d ? hourly(d.hours) : null, L }); };
       draw(null);
       fetch(`/data/${near.slug}.json`).then((r) => (r.ok ? r.json() : null)).then((d) => d && draw(d)).catch(() => {});

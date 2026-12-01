@@ -1,0 +1,8 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["scripts/*.ts", "deploy/pages/_worker.mjs", "src/data/places/*/index.ts"],
+  "project": ["src/**/*.{ts,astro}", "scripts/**/*.ts", "deploy/**/*.mjs"],
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": ["vite"],
+  "include": ["files", "exports", "dependencies", "unlisted", "unresolved", "duplicates"]
+}

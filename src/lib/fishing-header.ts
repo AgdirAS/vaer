@@ -39,7 +39,7 @@ export type FishingNow = {
 };
 
 /** `ps` — dagens og morgendagens perioder i tidsrekkefølge. */
-export function fishingNow(ps: PJ[], hs: HJ[], now: number, lat: number, lon: number, L: Lang = 'nb'): FishingNow | null {
+export function fishingNow(ps: PJ[], hs: HJ[], now: number, lat: number, lon: number, L: Lang): FishingNow | null {
   const T = tf(L), n = T.now;
   const i = ps.findIndex((p) => p[1] > now);
   const nx = ps[i];

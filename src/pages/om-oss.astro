@@ -10,7 +10,7 @@ const h = (p: string) => href(L, p);
 const description = tx(L,
   'Hvorfor vaer.agdir.no finnes: vi ville bare lage noe fint for sjelen. Været i Norge som et levende landskap.',
   'Kvifor vaer.agdir.no finst: vi ville berre lage noko fint for sjela. Vêret i Noreg som eit levande landskap.');
-const jsonld = [websiteLd(), ...pageLd(h('/om-oss'), 'Om oss', description, [['Om oss', '/om-oss']])];
+const jsonld = [websiteLd(L), ...pageLd(h('/om-oss'), 'Om oss', description, [['Om oss', '/om-oss']])];
 ---
 <PageLayout title="Om oss" description={description} jsonld={jsonld} crumbs={[['Om oss', '/om-oss']]}>
   <h1>Om oss</h1>

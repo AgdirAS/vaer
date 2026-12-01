@@ -4,13 +4,12 @@
 // Nødvendige filer (github.com/nvkelso/natural-earth-vector/tree/master/geojson):
 //   ne_10m_admin_0_countries.geojson, ne_10m_lakes.geojson, ne_10m_lakes_europe.geojson,
 //   ne_10m_rivers_europe.geojson, ne_10m_rivers_lake_centerlines.geojson
-import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BOX, inInset, project, projectMain } from '../src/data/map-projection';
 
 const dir = process.argv[2];
 if (!dir) { console.error('bruk: bun scripts/map-outline.ts <mappe>'); process.exit(1); }
-const read = (f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
+const read = (f: string) => Bun.file(join(dir, f)).json() as Promise<{ features: unknown[] }>;
 
 type Pt = [number, number];
 type Feature = { properties: Record<string, unknown>; geometry: { type: string; coordinates: any } };
@@ -99,7 +98,7 @@ function areaPath(g: Feature['geometry'], tol: number, opts: { clip?: boolean; m
   return d;
 }
 
-const countries = read('ne_10m_admin_0_countries.geojson').features as Feature[];
+const countries = (await read('ne_10m_admin_0_countries.geojson')).features as Feature[];
 const byCode = (c: string) => countries.find((f) => f.properties.ADM0_A3 === c)!;
 // Norge uten Jan Mayen og Bouvetøya: fastlandet og Svalbard (i innfelt).
 const nor = byCode('NOR').geometry;
@@ -122,8 +121,8 @@ const neighbours = ['SWE', 'FIN', 'RUS', 'DNK'].map((c) => areaPath(byCode(c).ge
 // De største elvene i Norge (Natural Earth «rivers_lake_centerlines» og det europeiske tilleggslaget).
 const RIVERS = new Set(['Glomma', 'Vorma', 'Lågen', 'Otta', 'Namsen', 'Tana River', 'Altaelva', 'Patsoyoki']);
 const riverFeats = [
-  ...(read('ne_10m_rivers_lake_centerlines.geojson').features as Feature[]),
-  ...(read('ne_10m_rivers_europe.geojson').features as Feature[]),
+  ...((await read('ne_10m_rivers_lake_centerlines.geojson')).features as Feature[]),
+  ...((await read('ne_10m_rivers_europe.geojson')).features as Feature[]),
 ].filter((f) => RIVERS.has(String(f.properties.name)));
 let rivers = '';
 for (const f of riverFeats) for (const l of lines(f.geometry)) {
@@ -134,7 +133,7 @@ for (const f of riverFeats) for (const l of lines(f.geometry)) {
 // Innsjøer (på fastlandet; Svalbard har ingen store). Svært små kastes.
 let lakes = '';
 const seen = new Set<string>();
-for (const file of ['ne_10m_lakes.geojson', 'ne_10m_lakes_europe.geojson']) for (const f of read(file).features as Feature[]) {
+for (const file of ['ne_10m_lakes.geojson', 'ne_10m_lakes_europe.geojson']) for (const f of (await read(file)).features as Feature[]) {
   for (const poly of polys(f.geometry)) {
     if (poly[0]!.some(([, lat]) => lat > 72)) continue;
     const pts = projMain(poly[0]!);
@@ -146,7 +145,7 @@ for (const file of ['ne_10m_lakes.geojson', 'ne_10m_lakes_europe.geojson']) for 
   }
 }
 
-writeFileSync('src/data/map-outline.ts', `// Generert med scripts/map-outline.ts fra Natural Earth 10m (public domain). Ikke rediger for hånd.
+await Bun.write('src/data/map-outline.ts', `// Generert med scripts/map-outline.ts fra Natural Earth 10m (public domain). Ikke rediger for hånd.
 // Projeksjon: src/data/map-projection.ts (Svalbard i innfelt).
 export const norway = ${JSON.stringify(norway)};
 export const neighbours = ${JSON.stringify(neighbours)};

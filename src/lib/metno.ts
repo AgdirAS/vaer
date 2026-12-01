@@ -6,8 +6,8 @@
 // hver besøkendes nettleser (vi henter fra Cloudflare-kanten med hurtigbuffer). Data: CC BY 4.0, kreditering på sidene.
 import type { Spot } from '../data/places';
 import type { CityData, Day, Hour, Summary } from './weather';
+import { dayKey, hourOf } from './sky/time';
 
-export const UA = 'vaer.agdir.no/1.0 (+https://vaer.agdir.no)';
 export const SOURCE = 'MET Norway, api.met.no (CC BY 4.0)';
 export const metnoUrl = (p: Spot) => `https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${p.lat}&lon=${p.lon}`;
 
@@ -21,8 +21,6 @@ type Series = {
 };
 export type MetnoBody = { geometry: { coordinates: number[] }; properties: { timeseries: Series[] } };
 
-const osloDay = (iso: string) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' });
-const osloHour = (iso: string) => Number(new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', hour12: false }));
 const r1 = (n: number | undefined | null) => (n == null ? null : Math.round(n * 10) / 10);
 
 /** Varsel for ett sted. fetched: når met.no svarte (Date-header), lastModified/expires fra headerne. */
@@ -55,13 +53,13 @@ export function buildCity(p: Spot, body: MetnoBody, h: { fetched: Date; lastModi
   // (6h-oppføringer starter der 1h slutter, så ingenting telles to ganger).
   const byDay = new Map<string, Hour[]>();
   for (const x of hours) {
-    const k = osloDay(x.time);
+    const k = dayKey(x.time);
     if (!byDay.has(k)) byDay.set(k, []);
     byDay.get(k)!.push(x);
   }
   const days: Day[] = [...byDay.entries()].map(([date, hs]) => {
     // Dagssymbol: oppføringen nærmest middagstid (13:00).
-    const mid = hs.filter((x) => x.symbol).sort((a, b) => Math.abs(osloHour(a.time) - 13) - Math.abs(osloHour(b.time) - 13))[0];
+    const mid = hs.filter((x) => x.symbol).sort((a, b) => Math.abs(hourOf(a.time) - 13) - Math.abs(hourOf(b.time) - 13))[0];
     const uvs = hs.map((x) => x.uv).filter((u): u is number => u != null);
     return {
       date,

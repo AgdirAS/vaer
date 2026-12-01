@@ -9,27 +9,26 @@ import LocalityInfo from '../components/LocalityInfo.astro';
 import FishingPage from '../components/FishingPage.astro';
 import type { Spot } from '../data/places';
 import { fetchLocalityData } from '../lib/data-edge';
+import { waitUntilOf } from '../lib/site';
 import { cellId } from '../lib/grid-cells';
 import { fishingPlaceOf } from '../lib/fishing-places';
 import { localityLd, pageLd, websiteLd } from '../lib/seo';
 import { dayKey, hhmm, hourly, label, temp } from '../lib/weather';
 import { nowOf } from '../lib/weather-text';
 import { sunDay } from '../lib/sun';
-import { bySlug, placeSlugs, weatherTitle, locative, nearestCity, countyOf, municipalityOf, whereIn } from '../lib/localities';
+import { parseLocalityPath, weatherTitle, locative, nearestCity, countyOf, municipalityOf, whereIn } from '../lib/localities';
 import { href, langOf } from '../i18n';
-import { t as tt, SITE } from '../i18n/places';
+import { t as tt } from '../i18n/places';
 
 export const prerender = false;
 
-const parts = (Astro.params.locality ?? '').split('/');
-const v = bySlug.get(parts[0]!);
-const kind = parts.length === 1 ? 'locality' : parts.length === 2 && parts[1] === 'fiske' ? 'fishing' : null;
-if (!v || placeSlugs.has(v.slug) || !kind) return new Response(null, { status: 404 });
+const hit = parseLocalityPath(Astro.params.locality);
+if (!hit) return new Response(null, { status: 404 });
+const { v, kind } = hit;
 
 const L = langOf(Astro.url);
 const T = tt(L);
-const ctx = (Astro.locals as { cfContext?: { waitUntil(p: Promise<unknown>): void } }).cfContext;
-const waitUntil = ctx ? (p: Promise<unknown>) => ctx.waitUntil(p) : undefined;
+const waitUntil = waitUntilOf(Astro.locals);
 
 // Bygdesiden får egen prognose fra met.no-ruten (src/lib/grid-cells.ts), fiskesiden foreløpig fra den nærmeste av de 35. Begge har allerede HTML
 // (SEO: ellers ~4700 nesten like sider uten innhold); nettleseren tegner på nytt med ferskere data fra samme /data/<src>.json.
@@ -56,7 +55,7 @@ const description = `${n ? `${T.vNow(h, temp(n.hour.temp), n.what)}${tm}${T.vFor
 const ld = localityLd(v, pg?.n, nv?.n, L);
 const path = href(L, `/${v.slug}`);
 const crumbs: [string, string][] = [[T.steder, href(L, '/steder')], ...(nv ? [[nv.n, href(L, `/${nv.slug}`)] as [string, string]] : []), [v.n, path]];
-const jsonld = [websiteLd(), ld, ...pageLd(path, h, description, crumbs, { '@id': ld['@id'] })];
+const jsonld = [websiteLd(L), ld, ...pageLd(path, h, description, crumbs, { '@id': ld['@id'] })];
 // Samme levende landskap som for byene (generelt bilde), rutedata; lister under.
 const place: Spot = { slug: v.slug, name: v.n, loc: locative(v.n), lat: v.lat, lon: v.lon };
 const srcNote = T.srcNote;

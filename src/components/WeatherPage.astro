@@ -166,7 +166,7 @@ const ssrDays = data ? data.days.filter((d) => d.date >= today).slice(0, 8) : []
   import type { MonthRange, Season } from '../data/places';
   import type { SeasonImages } from '../data/place-images';
   import { initLandscape } from '../lib/landscape';
-  import { dayKey, dayName, feelsLike, hhmm, hourOf, hourly, icon, label, moonPhase, moonTimes, num, sunTimes, temp, uvWord, windDir, windDirShort, windWord, type CityData, type Hour } from '../lib/weather';
+  import { dayKey, dayName, feelsLike, hhmm, hourOf, hourly, icon, label, moonPhase, moonTimes, num, sunTimes, temp, uvWord, windDirShort, windWord, type CityData, type Hour } from '../lib/weather';
   import { whatToWear } from '../lib/what-to-wear';
   import { warnings, precipNote } from '../lib/warnings';
   import { roll } from '../lib/roll';
@@ -213,7 +213,7 @@ const ssrDays = data ? data.days.filter((d) => d.date >= today).slice(0, 8) : []
 
   const imgs = JSON.parse(av.dataset.images || '[]') as SeasonImages[];
   const own = av.dataset.seasons ? (JSON.parse(av.dataset.seasons) as Partial<Record<Season, MonthRange>>) : undefined;
-  const want = bestSeason(seasonOf(new Date().getMonth() + 1, own), imgs.map((x) => x.season));
+  const want = bestSeason(seasonOf(Number(dayKey(new Date()).slice(5, 7)), own), imgs.map((x) => x.season));
   const pick = imgs.find((x) => x.season === want);
   if (pick) {
     const small = Math.max(innerWidth, innerHeight) * (devicePixelRatio || 1) <= 1100;
@@ -225,8 +225,8 @@ const ssrDays = data ? data.days.filter((d) => d.date >= today).slice(0, 8) : []
 
   fetch(`/data/${root.dataset.src || slug}.json`, { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-    .then((d: CityData) => render(d))
-    .catch(() => { $('[data-msg]').textContent = UI.error; });
+    // Bare feil ved henting gir «datafeil»; feil i render() skal synes i konsollen, ikke skjules som datafeil.
+    .then((d: CityData) => render(d), (e) => { console.warn('vaer: /data', e); $('[data-msg]').textContent = UI.error; });
 
   // Uavrundede timer fra met.no (isgrense rundt 0°): for nedbørssetningen og varslene.
   let raw: Hour[] = [];
@@ -932,7 +932,7 @@ const ssrDays = data ? data.days.filter((d) => d.date >= today).slice(0, 8) : []
   .lk-desc { text-align: left; }
   .lk-now > :not(.vaer-wear) { grid-column: 1; }
   .vaer-wear { grid-column: 2; grid-row: 1 / span 6; padding: 14px 16px 16px; border-radius: calc(16px * var(--sq, 1)); text-shadow: none; }
-  /* Kan utvides; tilstanden huskes (localStorage), på telefon lukket fra start. Lukket viser første del av turforslagssetningen. */
+  /* Kan utvides; på telefon lukket fra start (tilstanden lagres ikke). Lukket viser første del av turforslagssetningen. */
   .vaer-wear summary { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; list-style: none; cursor: pointer; }
   .vaer-wear summary::-webkit-details-marker { display: none; }
   .vaer-wear-h { font-family: var(--f-head); font-weight: 700; font-size: 17px; }

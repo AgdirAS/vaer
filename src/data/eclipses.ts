@@ -16,7 +16,7 @@ export const eclipses: Eclipse[] = [
 ];
 
 // `kind` og verdiene fra eclipseVisibility() er interne identifikatorer; teksten til brukeren kommer fra kindName/eclipseVisibilityText.
-export const kindName = (k: Eclipse['kind'], L: Lang = 'nb') => himmel(L).eclipseKind[k];
+export const kindName = (k: Eclipse['kind'], L: Lang) => himmel(L).eclipseKind[k];
 
 /** Synlighet i Norge (etter Oslo; i nord kan det avvike, særlig under midnattssol): hvor mye av formørkelsen månen
  *  er over horisonten mens sola er under den. */
@@ -31,7 +31,7 @@ export function eclipseVisibility(a: Eclipse, lat = 59.91, lon = 10.75): 'visibl
 }
 
 /** "ikke synlig i Norge" / "synlig rundt 21.12" / "delvis synlig rundt 21.12"; `at` = tid i teksten (hhmm). */
-export function eclipseVisibilityText(a: Eclipse, at: string, L: Lang = 'nb', lat?: number, lon?: number): string {
+export function eclipseVisibilityText(a: Eclipse, at: string, L: Lang, lat?: number, lon?: number): string {
   const v = eclipseVisibility(a, lat, lon), d = himmel(L);
   return v === 'none' ? d.eclipseNot : d.eclipseVis(v === 'visible', at);
 }

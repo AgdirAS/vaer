@@ -60,7 +60,7 @@ const description = polar
 const h1 = `Soloppgang og solnedgang ${place.loc}`;
 const path = `/${place.slug}/sol`;
 const crumbs: [string, string][] = [[place.name, `/${place.slug}`], ['Sol', path]];
-const jsonld = [websiteLd(), placeLd(place, L), ...pageLd(h(path), h1, description, crumbs, { '@id': placeLd(place)['@id'] })];
+const jsonld = [websiteLd(L), placeLd(place, L), ...pageLd(h(path), h1, description, crumbs, { '@id': placeLd(place, L)['@id'] })];
 const others = [...places].filter((p) => p.slug !== place.slug).sort((a, b) => a.name.localeCompare(b.name, INTL[L]));
 const alt = noonAlt >= 0 ? tx(L, `${noonAlt}° over horisonten`, `${noonAlt}° over horisonten`) : tx(L, `${-noonAlt}° under horisonten`, `${-noonAlt}° under horisonten`);
 ---

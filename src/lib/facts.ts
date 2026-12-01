@@ -17,7 +17,7 @@ function riseSet(rise: Date | null, set: Date | null, L: Lang) {
 }
 
 /** Fasenavn etter moonPosition().phase 0..1 (samme grenser som moonPhase i weather.ts). */
-export function phaseText(p: number, L: Lang = 'nb'): string {
+export function phaseText(p: number, L: Lang): string {
   const i = p < 0.03 || p > 0.97 ? 0 : p < 0.22 ? 1 : p < 0.28 ? 2 : p < 0.47 ? 3 : p < 0.53 ? 4 : p < 0.72 ? 5 : p < 0.78 ? 6 : 7;
   return himmel(L).phaseNames[i]!;
 }
@@ -31,7 +31,7 @@ export function moonIcon(phase: number, fraction: number, size = 16): string {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="#33444C" stroke="rgba(241,233,207,0.35)" stroke-width="1"/>${lit}</svg>`;
 }
 
-export function dayFacts(now = new Date(), lat = LAT, lon = LON, L: Lang = 'nb') {
+export function dayFacts(now = new Date(), lat = LAT, lon = LON, L: Lang) {
   const d = himmel(L);
   const key = dayKey(now);
   const s = sunTimes(key, lat, lon), y = sunTimes(prevKey(key), lat, lon);

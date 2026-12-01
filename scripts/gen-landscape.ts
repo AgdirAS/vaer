@@ -10,7 +10,6 @@
 // Ca. 0,45 $ per sted (dag + natt, gpt-image-1.5 high). Modell kan byttes med IMAGE_MODEL=….
 // Kilder (PNG) i design/src/<slug>-<årstid>-day|night.png (gitignored); til siden: python3 scripts/landscape-finish.py → src/data/places/<slug>/*.webp.
 // Slik bidrar du med et bilde av ditt sted: CONTRIBUTING.md.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { placeBySlug, places } from '../src/data/places';
 import { posterOf } from '../src/data/place-texts';
 
@@ -63,7 +62,6 @@ const layout = [
 const prompt = (slug: string) => `${POI(slug)}. ${STYLE} ${layout}`;
 const nightPrompt = `Keep exactly the same composition, buildings, water, rocks and the same 1930s travel poster lithograph style (flat colors, clean outlines, print grain) as in the input image; change only the light to ${S.night}, warm glowing yellow windows and a few street lamps, the main landmarks softly floodlit, gentle warm reflections on the water. The water and land stay fully opaque; only the sky stays transparent. No moon, no stars, no aurora, no text.`;
 
-mkdirSync(OUT, { recursive: true });
 const file = (slug: string, t: string) => `${OUT}/${slug}-${SEASON}-${t}.png`;
 
 async function call(url: string, init: { headers?: Record<string, string>; body: BodyInit }, name: string) {
@@ -78,21 +76,21 @@ async function day(slug: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: MODEL, prompt: prompt(slug), size: SIZE, quality: 'high', background: 'transparent', output_format: 'png', n: 1 }),
   }, `${slug} day`);
-  writeFileSync(file(slug, 'day'), png);
+  await Bun.write(file(slug, 'day'), png);
   console.log('ok', slug, SEASON, 'day');
 }
 
 async function night(slug: string) {
   const form = new FormData();
   form.append('model', MODEL);
-  form.append('image', new Blob([readFileSync(file(slug, 'day'))], { type: 'image/png' }), 'base.png');
+  form.append('image', Bun.file(file(slug, 'day'), { type: 'image/png' }), 'base.png');
   form.append('prompt', nightPrompt);
   form.append('size', SIZE);
   form.append('quality', 'high');
   form.append('background', 'transparent');
   form.append('output_format', 'png');
   form.append('input_fidelity', 'high');
-  writeFileSync(file(slug, 'night'), await call('https://api.openai.com/v1/images/edits', { body: form }, `${slug} night`));
+  await Bun.write(file(slug, 'night'), await call('https://api.openai.com/v1/images/edits', { body: form }, `${slug} night`));
   console.log('ok', slug, SEASON, 'night');
 }
 
@@ -107,8 +105,8 @@ async function one(slug: string, only?: string) {
   if (!POI(slug)) throw new Error(`Mangler beskrivelse for ${slug}: legg til \`poster\` i src/data/places/${slug}/index.ts`);
   if (only === 'prompt') return printPrompts(slug);
   if (!key) throw new Error('Mangler OPENAI_API_KEY i miljøet (eller bruk «prompt» og ChatGPT, se CONTRIBUTING.md)');
-  if (only !== 'night' && (!existsSync(file(slug, 'day')) || only === 'day')) await day(slug);
-  if (only !== 'day' && (!existsSync(file(slug, 'night')) || only === 'night')) await night(slug);
+  if (only !== 'night' && (!(await Bun.file(file(slug, 'day')).exists()) || only === 'day')) await day(slug);
+  if (only !== 'day' && (!(await Bun.file(file(slug, 'night')).exists()) || only === 'night')) await night(slug);
 }
 
 const [arg, only] = process.argv.slice(2);

@@ -35,7 +35,7 @@ const description = K.yDesc(year, cv.loc);
 const path = href(L, `/${cv.slug}/fiske/${year}`);
 const crumbs: [string, string][] = [[cv.name, href(L, `/${cv.slug}`)], [K.crumbFiske, href(L, `/${cv.slug}/fiske`)], [String(year), path]];
 const ld = cv.city ? placeLd(places.find((p) => p.slug === cv.slug)!, L) : null;
-const jsonld = [websiteLd(), ...(ld ? [ld] : []), ...pageLd(path, K.yName(year, cv.loc), description, crumbs, ld ? { '@id': ld['@id'] } : undefined)];
+const jsonld = [websiteLd(L), ...(ld ? [ld] : []), ...pageLd(path, K.yName(year, cv.loc), description, crumbs, ld ? { '@id': ld['@id'] } : undefined)];
 ---
 <PageLayout title={title} description={description} image={`/img/og/${cv.near}-landscape.jpg`} jsonld={jsonld} crumbs={crumbs} share={{ slug: path.slice(1), name: cv.name, text: K.yName(year, cv.loc) }}>
   <FishingCalendar cv={cv} year={year} grid={grid} qr={qr} today={today} m0={m0} />

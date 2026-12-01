@@ -30,7 +30,7 @@ const pick = (max: number[], texts: string[], v: number) => texts[max.findIndex(
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const joinL = (a: string[], and: string) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} ${and} ${a.at(-1)}`);
 
-export function whatToWear(w: WearInput, L: Lang = 'nb'): { walk: string; sport: string } {
+export function whatToWear(w: WearInput, L: Lang): { walk: string; sport: string } {
   const T = wx(L), join = (a: string[]) => joinL(a, T.and);
   const sym = w.symbol ?? '';
   const snow = /snow/.test(sym);
@@ -66,7 +66,7 @@ export function whatToWear(w: WearInput, L: Lang = 'nb'): { walk: string; sport:
 const FISH = [-18, -8, 0, 6, 12, 18, 24, Infinity];
 
 /** Hva man skal ha på seg til fiske (én setning). `month` 1–12: for is- og mygg-tips. */
-export function whatToWearFishing(w: WearInput, month: number, L: Lang = 'nb'): string {
+export function whatToWearFishing(w: WearInput, month: number, L: Lang): string {
   const T = wx(L);
   const sym = w.symbol ?? '';
   const wet = w.precip >= 0.1 || /rain|sleet|snow/.test(sym);

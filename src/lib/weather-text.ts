@@ -6,7 +6,7 @@ import { t as st } from '../i18n/places';
 
 export type Now = { hour: Hour; today: Day | undefined; tomorrow: Day | undefined; feel: string; what: string };
 
-export function nowOf(d: CityData, at = new Date(), L: Lang = 'nb'): Now | null {
+export function nowOf(d: CityData, at = new Date(), L: Lang): Now | null {
   const idx = d.hours.findLastIndex((h) => new Date(h.time).valueOf() <= at.valueOf());
   const hour = d.hours[Math.max(0, idx)];
   if (!hour) return null;
@@ -24,7 +24,7 @@ export function nowOf(d: CityData, at = new Date(), L: Lang = 'nb'): Now | null 
 const range = (d: Day) => `${temp(d.min)}…${temp(d.max)}`;
 
 /** Sidebeskrivelse med været akkurat nå (≤ ~160 tegn). */
-export function describe(place: Spot, n: Now | null, at = new Date(), L: Lang = 'nb'): string {
+export function describe(place: Spot, n: Now | null, at = new Date(), L: Lang): string {
   const d = st(L);
   const s = sunTimes(dayKey(at), place.lat, place.lon);
   // I polarnatt og midnattssol er det ingen soloppgang/solnedgang: da utelates setningen.

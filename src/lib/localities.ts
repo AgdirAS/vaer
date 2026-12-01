@@ -22,9 +22,6 @@ export const municipalityOf = (v: { muni?: string }) => (v.muni ? muniBy.get(v.m
 /** Kuraterte steder (src/data/places/) med sin egen fulle side med landskap og data. */
 export const placeSlugs = new Set(places.map((p) => p.slug));
 
-/** Stedstype (bokmål); for andre språk localityTypes(L). p = by, c = tettsted, m = grend/tettbebyggelse. */
-export const LOCALITY_TYPES: Record<LocalityType, string> = st('nb').types;
-export const localityTypes = (L: Lang = 'nb'): Record<LocalityType, string> => st(L).types;
 
 const placeMap = new Map(places.map((p) => [p.slug, p]));
 /** Preposisjonsuttrykk (hvor?): for kuraterte steder etter Place.loc ("på Hamar"), for andre "i X" (likt på nb og nn).
@@ -44,11 +41,9 @@ export const dirIdx = (a: { lat: number; lon: number }, b: { lat: number; lon: n
   const ang = (Math.atan2((b.lon - a.lon) * cosAt(a.lat, b.lat), b.lat - a.lat) * 180) / Math.PI;
   return Math.round(((ang + 360) % 360) / 45) % 8;
 };
-/** Retningsnavn (bokmål: nord, nordøst, …); for andre språk dirNames(L). */
-export const DIR_NAMES = st('nb').dirs;
-export const dirNames = (L: Lang = 'nb') => st(L).dirs;
+export const dirNames = (L: Lang) => st(L).dirs;
 /** På hvilken side `b` ligger fra `a`: "nordøst". */
-export const dirTo = (a: { lat: number; lon: number }, b: { lat: number; lon: number }, L: Lang = 'nb') => st(L).dirs[dirIdx(a, b)]!;
+export const dirTo = (a: { lat: number; lon: number }, b: { lat: number; lon: number }, L: Lang) => st(L).dirs[dirIdx(a, b)]!;
 
 /** Nærmeste by (kind 'by') blant de kuraterte stedene; fiskesidene for bygder låner været derfra. */
 export function nearestCity(v: { lat: number; lon: number }): { place: Place; km: number } {
@@ -72,6 +67,15 @@ export function neighbours(v: Locality, n = 8): { v: Locality; km: number }[] {
 }
 
 export const bySlug = new Map(localities.map((v) => [v.slug, v]));
+
+/** Bygdeside på forespørsel (src/pages/[...locality].astro og nn-varianten): `oslo-bydel` eller `oslo-bydel/fiske` for et
+ *  Kartverket-sted uten kuratert side. null betyr 404. */
+export function parseLocalityPath(param: string | undefined): { v: Locality; kind: 'locality' | 'fishing' } | null {
+  const parts = (param ?? '').split('/');
+  const v = bySlug.get(parts[0]!);
+  const kind = parts.length === 1 ? 'locality' : parts.length === 2 && parts[1] === 'fiske' ? 'fishing' : null;
+  return v && kind && !placeSlugs.has(v.slug) ? { v, kind } : null;
+}
 /** Kartverket-stedet til et kuratert sted. Finnes det ikke der (fjell, skisenter, nasjonalpark …), lages et med
  *  kommune og fylke fra nærmeste Kartverket-sted, så siden kan vise naboer og «i X kommune». */
 export function localityOfPlace(p: Place): Locality {
@@ -85,9 +89,9 @@ export function localityOfPlace(p: Place): Locality {
 export const pageLocalities = localities.filter((v) => !placeSlugs.has(v.slug));
 
 /** "Været i Lom" / "Vêret i Lom"; for kuraterte steder etter Place.loc ("Været på Hamar"). */
-export const weatherTitle = (v: Locality, L: Lang = 'nb') => st(L).vaeret(placeMap.get(v.slug)?.loc ?? locative(v.n));
+export const weatherTitle = (v: Locality, L: Lang) => st(L).vaeret(placeMap.get(v.slug)?.loc ?? locative(v.n));
 /** Hvor stedet ligger: "i Lom kommune, Innlandet"; hvis kommune = fylke (Oslo), bare "i Oslo kommune"; Svalbard "på Svalbard". */
-export function whereIn(v: Locality, L: Lang = 'nb'): string {
+export function whereIn(v: Locality, L: Lang): string {
   const pg = municipalityOf(v), nv = countyOf(v);
   if (nv?.n === 'Svalbard') return 'på Svalbard';
   if (!pg) return nv ? fylkeLoc(nv) : '';

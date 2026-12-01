@@ -98,7 +98,6 @@ export const species = (L: Lang): Species[] => RAW.map((s) => ({
   minNote: s.minNote ? tr(s.minNote, L) : undefined,
   closedSeasons: s.closedSeasons?.map((l) => ({ from: l.from, to: l.to, where: l.where ? tr(l.where, L) : undefined })),
 }));
-export const SPECIES: Species[] = species('nb');
 
 /** Generelle regler i sjøen (fiskeridir.no generelle-reglar, Oslofjorden, Sal og utførsel; toll.no). */
 const GENERAL: { text: T; from?: string; to?: string }[] = [
@@ -112,7 +111,6 @@ const GENERAL: { text: T; from?: string; to?: string }[] = [
   { text: ['Fangst kan bare selges gjennom et fiskesalgslag eller en godkjent kjøper (høyst 50 000 kr i året uten registrert fartøy).', 'Fangst kan berre seljast gjennom eit fiskesalslag eller ein godkjend kjøpar (høgst 50 000 kr i året utan registrert fartøy).'] },
 ];
 export const generalRules = (L: Lang) => GENERAL.map((v) => ({ ...v, text: tr(v.text, L) }));
-export const GENERAL_RULES = generalRules('nb');
 
 /** Ferskvann: lokale regler og hvor du finner dem (kontrollerte lenker). */
 export const ferskvann = (L: Lang): { text: string; link?: [string, string] }[] => [
@@ -129,15 +127,15 @@ const inRange = (md: string, from: string, to: string) => (from <= to ? md >= fr
 const allYear = (l: ClosedSeason) => l.from === '01-01' && l.to === '12-31';
 
 /** Fredning som gjelder på dagen `key` (ÅÅÅÅ-MM-DD); fredning hele året regnes ikke som "akkurat nå". */
-export function activeBans(key: string, L: Lang = 'nb'): { fish: Species; l: ClosedSeason }[] {
+export function activeBans(key: string, L: Lang): { fish: Species; l: ClosedSeason }[] {
   const d = key.slice(5);
   return species(L).flatMap((fish) => (fish.closedSeasons ?? []).filter((l) => !allYear(l) && inRange(d, l.from, l.to)).map((l) => ({ fish, l })));
 }
-export const activeGeneral = (key: string, L: Lang = 'nb') => generalRules(L).filter((v) => v.from && v.to && inRange(key.slice(5), v.from, v.to));
+export const activeGeneral = (key: string, L: Lang) => generalRules(L).filter((v) => v.from && v.to && inRange(key.slice(5), v.from, v.to));
 
 /** "03-01" → "1. mars". */
-export const md = (s: string, L: Lang = 'nb') => mdL(L, s);
-export const closedSeasonText = (l: ClosedSeason, L: Lang = 'nb') => (allYear(l) ? (L === 'nn' ? 'heile året' : 'hele året') : `${md(l.from, L)}–${md(l.to, L)}`) + (l.where ? ` ${l.where}` : '');
+export const md = (s: string, L: Lang) => mdL(L, s);
+export const closedSeasonText = (l: ClosedSeason, L: Lang) => (allYear(l) ? (L === 'nn' ? 'heile året' : 'hele året') : `${md(l.from, L)}–${md(l.to, L)}`) + (l.where ? ` ${l.where}` : '');
 
 /** Hva som fanges i hvilken årstid (generelle observasjoner, ikke regler). `months` er måneder 1–12. */
 const SEASONS_RAW: { name: T; loc: T; months: number[]; text: T }[] = [
@@ -155,8 +153,7 @@ const SEASONS_RAW: { name: T; loc: T; months: number[]; text: T }[] = [
     'Skreien (gytemoden torsk) kjem frå Barentshavet til Lofoten og Vesterålen frå januar: det store torskefisket i året. Fjordtorsk og sei bit òg om vinteren. Når isen ligg, er det isfiske etter abbor, røye, sik og aure, men sjekk alltid isen. Sør for Lindesnes er gyteområda for torsk stengde frå 1. januar, og kveite i nord er freda frå 20. desember.'] },
 ];
 export const seasons = (L: Lang) => SEASONS_RAW.map((s) => ({ name: tr(s.name, L), loc: tr(s.loc, L), months: s.months, text: tr(s.text, L) }));
-export const SEASONS = seasons('nb');
-export const seasonOf = (month: number, L: Lang = 'nb') => seasons(L).find((s) => s.months.includes(month))!;
+export const seasonOf = (month: number, L: Lang) => seasons(L).find((s) => s.months.includes(month))!;
 
 /** Fiskeres observasjoner om vær (en del er tatt med i vurderingen). */
 export const observations = (L: Lang) => L === 'nn' ? {
@@ -166,4 +163,3 @@ export const observations = (L: Lang) => L === 'nn' ? {
   good: ['overskyet dag uten vind, stille vann', 'før og like etter tordenvær', 'når det begynner å småregne etter en lang tørkeperiode', 'tidevannsskiftet, særlig strømmen rundt fjære og flo', 'litt regn og små krusninger på vannet', 'grålysning og skumring'],
   bad: ['nordavind og østavind', 'vannstand som stiger eller synker raskt i elva', 'svært sterk vind, kraftig regn eller snøfokk', 'varme og sterk sol midt på dagen', 'rask avkjøling uansett årstid', 'stillestående strøm midt mellom fjære og flo'],
 };
-export const OBSERVATIONS = observations('nb');

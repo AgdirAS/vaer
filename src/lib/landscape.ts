@@ -9,7 +9,8 @@
 import { moonPosition, sunPosition } from './sky/astro';
 import { css, glowStrength, overcast, skyColors, starVisibility, sunColor, type RGB } from './sky/colors';
 import type { Hour } from './weather';
-import { TZ, hhmm, num } from './weather';
+import { num } from './weather';
+import { crossings, dayKey, hhmm, osloDay, peak } from './sky/time';
 import { langOf } from '../i18n';
 import { ui } from '../i18n/weather';
 
@@ -24,32 +25,6 @@ const CENTER = 180, FOV = 150;
 export function place(az: number, alt: number) {
   const d = ((az - CENTER + 540) % 360) - 180;
   return { x: W / 2 + (d / FOV) * W, y: HORIZON - 400 * Math.sin((alt * Math.PI) / 180), visible: Math.abs(d) < FOV / 2 + 8 };
-}
-
-function crossings(alt: (t: number) => number, from: number, hours = 24) {
-  const step = 10 * 60e3;
-  let rise: number | null = null, set: number | null = null;
-  for (let t = from; t < from + hours * 3600e3; t += step) {
-    const a = alt(t), b = alt(t + step);
-    if (a < 0 && b >= 0 && rise == null) rise = bisect(alt, t, t + step);
-    if (a >= 0 && b < 0 && set == null) set = bisect(alt, t, t + step);
-  }
-  return { rise, set };
-}
-function bisect(f: (t: number) => number, a: number, b: number) {
-  const up = f(a) < f(b);
-  for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if ((f(m) < 0) === up) a = m; else b = m; }
-  return (a + b) / 2;
-}
-/** Midnatt i Oslo før tidspunktet t (UTC ms). */
-function osloMidnight(t: number) {
-  const key = new Date(t).toLocaleDateString('sv-SE', { timeZone: TZ });
-  // Oslo er UTC+1 eller +2: finner midnatt ved å søke rundt 22/23 UTC dagen før.
-  for (const h of [-2, -1]) {
-    const m = new Date(`${key}T00:00:00Z`).valueOf() + h * 3600e3;
-    if (new Date(m).toLocaleString('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }) === '00') return m;
-  }
-  return new Date(`${key}T00:00:00Z`).valueOf() - 1 * 3600e3;
 }
 
 type Kind = 'none' | 'rain' | 'snow' | 'sleet';
@@ -803,9 +778,7 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
       const top = root.getBoundingClientRect().top;
       const toY = (cy: number) => (cy - top - view.ty) / view.k;
       const yT = toY(band.top), yB = toY(band.bottom);
-      const m0 = osloMidnight(t);
-      let maxAlt = 5;
-      for (let x = m0; x < m0 + 24 * 3600e3; x += 20 * 60e3) maxAlt = Math.max(maxAlt, sunPosition(new Date(x), s.lat, s.lon).alt);
+      const maxAlt = Math.max(5, peak((x) => sunPosition(new Date(x), s.lat, s.lon).alt, ...osloDay(dayKey(t))).alt);
       const sMax = Math.sin((maxAlt * Math.PI) / 180);
       pl = (az: number, alt: number) => {
         const p = place(az, alt);
@@ -820,13 +793,11 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
     st.starsA = starVisibility(sun.alt) * (1 - cloud);
 
     // Solbue for i dag og tider for soloppgang/-nedgang.
-    const mid = osloMidnight(t);
-    const sAlt = (x: number) => sunPosition(new Date(x), s.lat, s.lon).alt + 0.833;
-    const sTimes = crossings(sAlt, mid);
+    const [mid, end] = osloDay(dayKey(t));
+    const sTimes = crossings((x) => sunPosition(new Date(x), s.lat, s.lon).alt + 0.833, mid, end);
     st.arc = []; st.rise = st.set = st.polar = null;
     // Bue: alle timer av døgnet da sola er over horisonten (også i nord: midnattssol, overgangsdager med bare
     // oppgang eller nedgang). I polarnatt (mørketid) finnes ingen bue. Når sola går gjennom nord hopper x (draw deler den).
-    const end = mid + 24 * 3600e3;
     for (let x = mid; x <= end; x += 10 * 60e3) {
       const p = sunPosition(new Date(x), s.lat, s.lon);
       if (p.alt + 0.833 < 0) continue;
@@ -849,8 +820,7 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
     const r = 26, k = Math.cos(moon.phase * 2 * Math.PI), waxing = moon.phase < 0.5;
     // Opplyst side: halvbue + terminator (ellipse med rx = r*|k|).
     const side = waxing ? 1 : 0;
-    const mAlt = (x: number) => moonPosition(new Date(x), s.lat, s.lon).alt;
-    const mt = crossings(mAlt, mid, 24);
+    const mt = crossings((x) => moonPosition(new Date(x), s.lat, s.lon).alt, mid, end);
     st.moon = {
       x: mp.x, y: mp.y,
       a: moon.alt > -1 && mp.visible ? (1 - cloud * 0.7) * (sun.alt > 5 ? 0.55 : 1) : 0,

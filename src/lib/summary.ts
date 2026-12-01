@@ -103,7 +103,7 @@ export type WeatherSummary = {
   more: string;
 };
 
-export function weatherSummary(d: Summary, L: Lang = 'nb', now = new Date(), hours = 12): WeatherSummary | null {
+export function weatherSummary(d: Summary, L: Lang, now = new Date(), hours = 12): WeatherSummary | null {
   const w = kv(L);
   const start = new Date(d.start).valueOf();
   const i0 = Math.max(0, Math.floor((now.valueOf() - start) / 3600e3));

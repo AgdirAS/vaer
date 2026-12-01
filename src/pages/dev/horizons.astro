@@ -157,7 +157,6 @@ const items = places
     function build() {
       if (!cur) return;
       sv.replaceChildren();
-      const hz0 = sceneY(hy);
       const defs = el('defs', {}, sv);
       const g = el('linearGradient', { id: 'sky', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
       if (night) { el('stop', { offset: 0, 'stop-color': '#0b1535' }, g); el('stop', { offset: 1, 'stop-color': '#2a3a6a' }, g); }

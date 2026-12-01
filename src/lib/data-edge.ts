@@ -1,16 +1,17 @@
 // Værdata i Cloudflare-kanten: /data/<slug>.json, /data/<rutenettcelle>.json (for bygder, src/lib/grid-cells.ts) og /data/summary.json
 // (src/pages/data/[name].ts via _worker.js) og for bygdesider som tegnes på forespørsel. Live fra met.no (locationforecast
 // complete). met.no-svaret hurtigbufres i kanten etter dets Expires (~hver time); ferdig JSON lagres lenger og gis frem til Expires
-// ferskt, deretter stale-while-revalidate: gammelt umiddelbart, nytt i bakgrunnen. Slik får met.no høyst én forespørsel per sted
-// i timen per kant, og bare for besøkte steder. Omformingen er felles med scripts/weather.ts (src/lib/metno.ts).
+// ferskt, deretter stale-while-revalidate (src/lib/edge-cache.ts). Slik får met.no høyst én forespørsel per sted i timen per kant,
+// og bare for besøkte steder. Omformingen er felles med scripts/weather.ts (src/lib/metno.ts).
 import { places, type Spot } from '../data/places';
-import { buildCity, buildSummary, metnoUrl, UA, type MetnoBody } from './metno';
+import { buildCity, buildSummary, metnoUrl, type MetnoBody } from './metno';
 import type { CityData } from './weather';
 import { cellPlace } from './grid-cells';
+import { swr } from './edge-cache';
+import { UA, type WaitUntil } from './site';
 
 // Ferskt til met.no Expires (innenfor MIN..MAX); eldre enn STALE_MAX gis ikke lenger, da ventes det på nytt.
 const MIN_TTL = 300, MAX_TTL = 3600, STALE_MAX = 6 * 3600e3, KEEP = 86400;
-const edgeCache = () => (globalThis as unknown as { caches?: { default: Cache } }).caches?.default;
 
 type Got = { data: CityData; exp: number };
 const expOf = (h: string | null) => { const t = h ? Date.parse(h) : NaN; const now = Date.now(); return Math.min(now + MAX_TTL * 1e3, Math.max(now + MIN_TTL * 1e3, Number.isNaN(t) ? 0 : t)); };
@@ -33,44 +34,31 @@ async function city(p: Spot): Promise<Got | null> {
   }
 }
 
-/** Ferdig JSON (<slug>.json, <rutenettcelle>.json eller summary.json) fra kantens hurtigbuffer eller met.no; null hvis stedet ikke finnes eller met.no ikke er tilgjengelig. */
-export async function dataJson(name: string, waitUntil?: (p: Promise<unknown>) => void): Promise<string | null> {
-  const slug = name.replace(/\.json$/, '');
-  const place = places.find((p) => p.slug === slug) ?? cellPlace(slug);
-  if (!name.endsWith('.json') || (slug !== 'summary' && !place)) return null;
-
-  const cache = edgeCache();
-  const key = new Request(`https://vaer.agdir.no/__data/${name}`);
-
-  const fresh = async (): Promise<string | null> => {
-    let body: string, exp: number;
-    if (place) {
-      const c = await city(place);
-      if (!c) return null;
-      body = JSON.stringify(c.data); exp = c.exp;
-    } else {
-      const all = (await Promise.all(places.map(city))).filter((c): c is Got => !!c);
-      if (!all.length) return null;
-      body = JSON.stringify(buildSummary(all.map((c) => c.data))); exp = Math.min(...all.map((c) => c.exp));
-    }
-    const put = cache?.put(key, new Response(body, { headers: { 'Cache-Control': `public, max-age=${KEEP}`, 'X-Exp': String(exp), 'X-Gen': String(Date.now()) } }));
-    if (put) (waitUntil ? waitUntil(put) : await put);
-    return body;
-  };
-
-  const hit = await cache?.match(key);
-  if (hit) {
-    const now = Date.now(), exp = Number(hit.headers.get('X-Exp') ?? 0), gen = Number(hit.headers.get('X-Gen') ?? 0);
-    if (now < exp) return hit.text();
-    // Foreldet: gammelt umiddelbart, nytt i bakgrunnen (hvis mulig); svært gammelt gis ikke.
-    if (waitUntil && now - gen < STALE_MAX) { waitUntil(fresh().catch(() => null)); return hit.text(); }
-    return (await fresh().catch(() => null)) ?? (now - gen < STALE_MAX ? hit.text() : null);
-  }
-  return fresh();
+/** Hva `<name>` (f.eks. `oslo.json`) peker på: et sted, en rutenettcelle, 'summary' eller null (finnes ikke). */
+export function dataTarget(name: string): Spot | 'summary' | null {
+  if (!name.endsWith('.json')) return null;
+  const slug = name.slice(0, -5);
+  if (slug === 'summary') return 'summary';
+  return places.find((p) => p.slug === slug) ?? cellPlace(slug);
 }
 
-/** Data for ett sted (av 35 eller en rutenettcelle) (for bygdesider på forespørsel). */
-export async function fetchLocalityData(slug: string, waitUntil?: (p: Promise<unknown>) => void): Promise<CityData | null> {
+/** Ferdig JSON (<slug>.json, <rutenettcelle>.json eller summary.json) fra kantens hurtigbuffer eller met.no; null hvis stedet ikke finnes eller met.no ikke er tilgjengelig. */
+export async function dataJson(name: string, waitUntil?: WaitUntil): Promise<string | null> {
+  const target = dataTarget(name);
+  if (!target) return null;
+  return swr(`/__data/${name}`, async () => {
+    if (target !== 'summary') {
+      const c = await city(target);
+      return c && { body: JSON.stringify(c.data), exp: c.exp };
+    }
+    const all = (await Promise.all(places.map(city))).filter((c): c is Got => !!c);
+    if (!all.length) return null;
+    return { body: JSON.stringify(buildSummary(all.map((c) => c.data))), exp: Math.min(...all.map((c) => c.exp)) };
+  }, { staleMax: STALE_MAX, keepSec: KEEP, waitUntil });
+}
+
+/** Data for ett kuratert sted eller en rutenettcelle (for bygdesider på forespørsel). */
+export async function fetchLocalityData(slug: string, waitUntil?: WaitUntil): Promise<CityData | null> {
   const s = await dataJson(`${slug}.json`, waitUntil);
   return s ? (JSON.parse(s) as CityData) : null;
 }

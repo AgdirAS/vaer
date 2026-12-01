@@ -3,6 +3,7 @@
 // den glatter ut rekorder, så vi tar bare gjennomsnitt, ikke rekorder. 10 år, ikke 30: Open-Meteos gratisgrense teller
 // forespørsler etter antall dager (30 år ≈ 780 enheter, 10 000 per døgn), så skriptet venter på grensen og fortsetter fra den delvise filen.
 import { places } from '../src/data/places';
+import { UA } from '../src/lib/site';
 
 const FROM = '2016-01-01', TO = '2025-12-31', YEARS = 10;
 const OUT = 'src/data/climate.json';
@@ -34,7 +35,7 @@ function seasons(d: Daily) {
 
 // 429: minuttgrensen venter ett minutt, timesgrensen et kvarter; døgngrensen stopper (kjør på nytt i morgen, fortsetter da).
 async function get(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: { 'User-Agent': 'vaer.agdir.no/1.0 (+https://vaer.agdir.no)' } });
+  const res = await fetch(url, { headers: { 'User-Agent': UA } });
   if (res.ok) { return res.json(); }
   const reason = (await res.text()).toLowerCase();
   if (res.status !== 429 || reason.includes('daily')) { throw new Error(`${res.status} ${reason}`); }

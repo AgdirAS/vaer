@@ -5,6 +5,7 @@ import { places } from '../data/places';
 import { km } from './localities';
 import { HTML_LANG, href, type Lang } from '../i18n';
 import { t as kt, type RowText } from '../i18n/climate';
+import { HOST, SITE } from './site';
 
 export type CityClimate = (typeof climate.cities)[keyof typeof climate.cities];
 type Key = keyof CityClimate;
@@ -45,8 +46,8 @@ const ROWS = ROWS_L.nb;
 export type Metric = Row;
 /** Indikatorer på bokmål; for andre språk metrics(L). Slug er lik på begge språk. */
 export const METRICS: readonly Row[] = ROWS;
-export const metrics = (L: Lang = 'nb'): readonly Row[] => ROWS_L[L];
-export const metric = (slug: string, L: Lang = 'nb') => ROWS_L[L].find((r) => r.slug === slug);
+export const metrics = (L: Lang): readonly Row[] => ROWS_L[L];
+export const metric = (slug: string, L: Lang) => ROWS_L[L].find((r) => r.slug === slug);
 
 const val = (slug: string, k: Row['k']) => { const d = DATA[slug]!; return k === 'amp' ? Math.round((d.jul - d.jan) * 10) / 10 : d[k]; };
 export const fmt = (x: number, dec?: number) => (dec === undefined ? String(x) : x.toFixed(dec)).replace('-', '−').replace('.', ',');
@@ -70,7 +71,7 @@ const extreme = (k: Row['k'], pick: (a: number, b: number) => boolean) =>
 
 export const climateOf = (slug: string) => DATA[slug];
 
-export function climateTable(slug: string, L: Lang = 'nb') {
+export function climateTable(slug: string, L: Lang) {
   return ROWS_L[L].map((r) => {
     // Uten kolonner for laveste/høyeste by: de som er interessert åpner indikatorsiden (/klima/<metric>).
     const { rank, n } = rankOf(slug, r.k);
@@ -79,7 +80,7 @@ export function climateTable(slug: string, L: Lang = 'nb') {
 }
 
 // "den mest vindfulle, den nest mildeste om vinteren og den tredje tørreste" — bare indikatorer der byen er blant de tre første/siste.
-export function highlights(slug: string, L: Lang = 'nb'): string[] {
+export function highlights(slug: string, L: Lang): string[] {
   const out: string[] = [], d = kt(L);
   if (!DATA[slug]) return out;
   for (const r of ROWS_L[L]) {
@@ -115,13 +116,13 @@ export const ranking = (r: Row) =>
 
 // schema.org Dataset (Google Dataset Search): samme data som på siden i graf og tabell.
 // `path` uten språkprefiks (/klima/...); url får den på språket L.
-export const datasetLd = (path: string, name: string, description: string, variables: string[], L: Lang = 'nb') => ({
+export const datasetLd = (path: string, name: string, description: string, variables: string[], L: Lang) => ({
   '@type': 'Dataset',
   name, description,
-  url: `https://vaer.agdir.no${href(L, path)}`,
+  url: `${SITE}${href(L, path)}`,
   license: 'https://creativecommons.org/licenses/by/4.0/',
   isBasedOn: 'https://open-meteo.com/en/docs/historical-weather-api',
-  creator: { '@type': 'Organization', name: 'vaer.agdir.no', url: 'https://vaer.agdir.no' },
+  creator: { '@type': 'Organization', name: HOST, url: SITE },
   temporalCoverage: CLIMATE_YEARS.replace('–', '/'),
   spatialCoverage: { '@type': 'Place', name: kt(L).dataset },
   variableMeasured: variables,
@@ -131,7 +132,7 @@ export const datasetLd = (path: string, name: string, description: string, varia
 // /klima.csv: samme tabell i norsk Excel-format (semikolon, komma som desimaltegn, BOM slik at UTF-8 gjenkjennes).
 const CSV_SEP = ';';
 const BOM = '﻿';
-export function csv(L: Lang = 'nb'): string {
+export function csv(L: Lang): string {
   const rows = ROWS_L[L];
   const head = [kt(L).csvCity, ...rows.map((r) => `${r.n} (${r.u})`)];
   const lines = Object.keys(DATA)

@@ -23,9 +23,11 @@ cp deploy/pages/_worker.mjs "$c/_worker.js/index.js"
 # /nn/* kan ikke ekskluderes samlet: /nn/<sted> tegnes av _worker.js ved forespørsel.
 bun -e '
 import { places } from "./src/data/places";
+import { SHARED_PAGES } from "./src/lib/sitemap";
 import { readdirSync } from "node:fs";
 const txt = readdirSync("public").filter((f) => f.endsWith(".txt")).map((f) => `/${f}`); // robots.txt, IndexNow-nøkkel
-const pages = ["/", "/fiske", "/fiske/*", "/sol", "/maane", "/klima", "/klima/*", "/klima.csv", "/steder", "/steder.json", "/om-oss", "/vilkar", "/personvern", "/informasjonskapsler"];
+// Felles sider (src/lib/sitemap.ts), undermappene deres og to datafiler som bare finnes på bokmål.
+const pages = [...SHARED_PAGES, "/fiske/*", "/klima/*", "/klima.csv", "/steder.json"];
 const nn = (p) => (p === "/" ? "/nn" : `/nn${p}`);
 const exclude = ["/_astro/*", "/img/*", "/favicon.svg", "/apple-touch-icon.png", "/manifest.webmanifest", ...txt, "/sitemap*", ...pages, ...pages.filter((p) => p !== "/klima.csv" && p !== "/steder.json").map(nn)];
 const city = [...places].sort((a, b) => Number(!!b.big) - Number(!!a.big)).flatMap((p) => [`/${p.slug}`, `/${p.slug}/*`, nn(`/${p.slug}`), nn(`/${p.slug}/*`)]);

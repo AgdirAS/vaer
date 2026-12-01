@@ -5,7 +5,7 @@ import { places } from '../data/places';
 import { SOURCE, placeSlugs, counties, countyOf, localities } from '../lib/localities';
 import { pageLd, websiteLd } from '../lib/seo';
 import { href, langOf } from '../i18n';
-import { t as tt, SITE } from '../i18n/places';
+import { t as tt } from '../i18n/places';
 
 const L = langOf(Astro.url);
 const T = tt(L);
@@ -18,7 +18,7 @@ const title = `${T.sTitle(localities.length)}`;
 const description = T.sDesc(localities.filter((v) => v.t === 'by').length, localities.filter((v) => v.t !== 'by').length, counties.length);
 const path = href(L, '/steder');
 const crumbs: [string, string][] = [[T.steder, path]];
-const jsonld = [websiteLd(), ...pageLd(path, T.steder, description, crumbs)];
+const jsonld = [websiteLd(L), ...pageLd(path, T.steder, description, crumbs)];
 ---
 <PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs}>
   <h1>{T.sH1}</h1>

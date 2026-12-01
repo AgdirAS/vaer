@@ -10,6 +10,7 @@ import { dayKey, dayName, hhmm, hourly, temp, TZ } from '../src/lib/weather';
 import { fishDay } from '../src/lib/fishing';
 import { sunPosition } from '../src/lib/sky/astro';
 import { overcast, skyColors } from '../src/lib/sky/colors';
+import { SITE } from '../src/lib/site';
 
 const now = new Date();
 const month = Number(now.toLocaleString('en-GB', { timeZone: TZ, month: 'numeric' }));
@@ -57,6 +58,6 @@ const ref = out.find((x) => x.slug === 'oslo') ?? out[0];
 const fishingCard = ref ? [{ ...ref, slug: 'fishing', name: 'Fiskekalender', best: best.map((x) => x.name), fish: { ...best[0]!.fish } }] : [];
 // QR-koder (modulmatrise som en '0'/'1'-streng): og.py tegner dem nederst til høyre.
 const qr = (url: string) => { const m = QR.create(url, { errorCorrectionLevel: 'M' }).modules; return { size: m.size, bits: Array.from(m.data, (b) => (b ? '1' : '0')).join('') }; };
-for (const it of out) { (it as Record<string, unknown>).qr = qr(`https://vaer.agdir.no/${it.slug}`); (it as Record<string, unknown>).qrFish = qr(`https://vaer.agdir.no/${it.slug}/fiske`); }
-for (const it of fishingCard) (it as Record<string, unknown>).qrFish = qr('https://vaer.agdir.no/fiske');
+for (const it of out) { (it as Record<string, unknown>).qr = qr(`${SITE}/${it.slug}`); (it as Record<string, unknown>).qrFish = qr(`${SITE}/${it.slug}/fiske`); }
+for (const it of fishingCard) (it as Record<string, unknown>).qrFish = qr(`${SITE}/fiske`);
 console.log(JSON.stringify([...out, ...fishingCard]));

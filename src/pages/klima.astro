@@ -22,7 +22,7 @@ const description = tx(L,
   `Kvar i Noreg er vinteren mildast, snøen mest og vinden sterkast: ${K.length} klimatal for ${n} byar, ${CLIMATE_YEARS}. Grafar og tabellar.`);
 const h1 = tx(L, 'Klima i norske byer', 'Klima i norske byar');
 const crumbs: [string, string][] = [['Klima', '/klima']];
-const jsonld = [websiteLd(), ...pageLd(h('/klima'), h1, description, crumbs), datasetLd('/klima', tx(L, `Klima i ${n} norske byer, ${CLIMATE_YEARS}`, `Klima i ${n} norske byar, ${CLIMATE_YEARS}`), description, K.map((k) => k.n), L)];
+const jsonld = [websiteLd(L), ...pageLd(h('/klima'), h1, description, crumbs), datasetLd('/klima', tx(L, `Klima i ${n} norske byer, ${CLIMATE_YEARS}`, `Klima i ${n} norske byar, ${CLIMATE_YEARS}`), description, K.map((k) => k.n), L)];
 const src = tx(L,
   `Data: ${KILDE}, gjennomsnitt ${CLIMATE_YEARS}. Reanalysen er et rutenett på omtrent 10 km, ikke målinger fra værstasjoner.`,
   `Data: ${KILDE}, gjennomsnitt ${CLIMATE_YEARS}. Reanalysen er eit rutenett på om lag 10 km, ikkje målingar frå vêrstasjonar.`);

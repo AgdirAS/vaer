@@ -2,8 +2,6 @@
 // Algorithms" kap. 49 (uten planetkorreksjoner, nøyaktighet ~1–2 min); årstider etter solens ekliptiske
 // lengde (middellengde + sentrumsligning, nøyaktighet noen minutter). På sidene vises tid til minutt, med "ca." der det trengs.
 
-import type { Lang } from '../../i18n';
-import { t as himmel } from '../../i18n/sky';
 
 const rad = Math.PI / 180;
 const sin = (deg: number) => Math.sin(deg * rad);
@@ -13,9 +11,6 @@ const fromJD = (jd: number) => new Date((jd - 2440587.5) * 864e5);
 const DT = 69 / 86400;
 
 export type PhaseKind = 'new' | 'first' | 'full' | 'last';
-/** Fasenavn (bokmål); på andre språk phaseName(kind, L). */
-export const PHASE_NAME: Record<PhaseKind, string> = himmel('nb').phases;
-export const phaseName = (k: PhaseKind, L: Lang = 'nb') => himmel(L).phases[k];
 
 function phaseJDE(k: number): number {
   const T = k / 1236.85;
@@ -80,9 +75,6 @@ function sunLongitude(date: Date) {
 }
 
 export type SeasonKind = 'spring' | 'summer' | 'autumn' | 'winter';
-/** Jevndøgn eller solverv (bokmål); på andre språk seasonName(kind, L). */
-export const SEASON_NAME: Record<SeasonKind, string> = himmel('nb').seasons;
-export const seasonName = (k: SeasonKind, L: Lang = 'nb') => himmel(L).seasons[k];
 
 /** Årets jevndøgn og solverv (UTC-tidspunkter). */
 export function seasons(year: number): { kind: SeasonKind; date: Date }[] {

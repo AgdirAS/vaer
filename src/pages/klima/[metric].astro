@@ -23,7 +23,7 @@ const path = `/klima/${k.slug}`;
 const title = `${k.h1} · ${CLIMATE_YEARS}`;
 const description = `${k.n}: ${top.name} ${v(top.v)}, ${bottom.name} ${v(bottom.v)}${oslo ? `, Oslo ${v(oslo.v)}` : ''}. ${tx(L, `Alle ${items.length} byer i graf og tabell`, `Alle ${items.length} byane i graf og tabell`)}, ${CLIMATE_YEARS}.`;
 const crumbs: [string, string][] = [['Klima', '/klima'], [k.n, path]];
-const jsonld = [websiteLd(), ...pageLd(h(path), k.h1, description, crumbs), datasetLd(path, tx(L, `${k.n} i ${items.length} norske byer, ${CLIMATE_YEARS}`, `${k.n} i ${items.length} norske byar, ${CLIMATE_YEARS}`), description, [k.n], L)];
+const jsonld = [websiteLd(L), ...pageLd(h(path), k.h1, description, crumbs), datasetLd(path, tx(L, `${k.n} i ${items.length} norske byer, ${CLIMATE_YEARS}`, `${k.n} i ${items.length} norske byar, ${CLIMATE_YEARS}`), description, [k.n], L)];
 ---
 <PageLayout title={title} description={description} jsonld={jsonld} crumbs={crumbs}>
   <h1>{k.h1}</h1>

@@ -11,7 +11,7 @@ const L = langOf(Astro.url);
 const T = t(L).legal;
 const h = (p: string) => href(L, p);
 const path = Astro.url.pathname.replace(/(\.html)?\/?$/, '');
-const jsonld = [websiteLd(), ...pageLd(path, title, description, [[title, path]])];
+const jsonld = [websiteLd(L), ...pageLd(path, title, description, [[title, path]])];
 ---
 <PageLayout title={`${title}`} description={description} jsonld={jsonld} crumbs={[[title, path]]}>
   <h1>{title}</h1>

@@ -34,7 +34,7 @@
     "@types/bun": "1.4.5",
     "@types/qrcode": "1.5.5",
     "knip": "5.88.1",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "wrangler": "4.164.0"
   }
 }

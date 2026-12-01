@@ -22,7 +22,9 @@ export function createSlider({ $, L, UI }: PageCtx, tl: Timeline, view: SliderVi
   const range = $('[data-range]') as HTMLInputElement;
   range.max = '1';
   // u — håndtakets plass nå, ut — hvor det glir (begge i hele prognosen).
-  let u = 0, ut = 0, shownI = -1, shownLive = false, playing = false, dragging = false, raf = 0, prevTs = 0;
+  let u = 0, ut = 0, shownI = -1, shownLive = false, playing = false, dragging = false, raf = 0, prevTs = 0, shownAt = 0;
+  /** Mens håndtaket glir eller spiller, tegnes panelene (view.show, det tyngste) høyst så ofte; den siste timen alltid. */
+  const SHOW_MS = 120;
   /** Dagen glidebryteren viser: hvor håndtaket glir (ved avspilling — hvor det er). */
   let selK = '';
   const winKey = () => {
@@ -35,8 +37,9 @@ export function createSlider({ $, L, UI }: PageCtx, tl: Timeline, view: SliderVi
     const t = new Date(timeOf(pos));
     const hi = Math.min(last, Math.round(pos));
     const h = hs[hi]!;
-    if (force || hi !== shownI || live !== shownLive) {
-      shownI = hi; shownLive = live;
+    const moving = u !== ut || playing;
+    if (force || ((hi !== shownI || live !== shownLive) && !(moving && performance.now() - shownAt < SHOW_MS))) {
+      shownI = hi; shownLive = live; shownAt = performance.now();
       view.show(h, t, live);
       const nb = $('[data-nowbtn]'); nb.toggleAttribute('data-off', live); nb.inert = live;
     }

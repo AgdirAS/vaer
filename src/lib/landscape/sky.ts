@@ -1,7 +1,7 @@
 // Himmel, stjerner, sol, måne og solbue: tegning og utregning fra sol- og måneposisjon.
-import { moonPosition, sunPosition, type Moon } from '../sky/astro';
+import { sunPosition, type Moon } from '../sky/astro';
 import { css, type RGB } from '../sky/colors';
-import { crossings, hhmm } from '../sky/time';
+import { hhmm } from '../sky/time';
 import { H, HORIZON, W, type Place } from './frame';
 import { mixC, seeded } from './util';
 
@@ -12,26 +12,25 @@ export function makeStars(): Star[] {
   return Array.from({ length: 200 }, () => ({ x: r2() * W, y: -900 + r2() * (HORIZON + 860), r: 0.6 + r2() * 1.4, o: 0.35 + r2() * 0.65 }));
 }
 
-/** Bue for i dag: alle timer av døgnet da sola er over horisonten, i 10-minuttersteg ([mid, end] er Oslo-døgnet). */
-export function sunArc(lat: number, lon: number, mid: number, end: number, pl: Place): [number, number][] {
-  const arc: [number, number][] = [];
-  // Bue: alle timer av døgnet da sola er over horisonten (også i nord: midnattssol, overgangsdager med bare
-  // oppgang eller nedgang). I polarnatt (mørketid) finnes ingen bue. Når sola går gjennom nord hopper x (draw deler den).
-  for (let x = mid; x <= end; x += 10 * 60e3) {
-    const p = sunPosition(new Date(x), lat, lon);
-    if (p.alt + 0.833 < 0) continue;
-    const q = pl(p.az, Math.max(0, p.alt));
-    arc.push([q.x, q.y]);
-  }
-  return arc;
+/** Solens stilling gjennom Oslo-døgnet [mid, end] i 10-minuttersteg (regnes én gang per dag, se dayAstro i index.ts). */
+export function sunPath(lat: number, lon: number, mid: number, end: number): { az: number; alt: number }[] {
+  const out: { az: number; alt: number }[] = [];
+  for (let x = mid; x <= end; x += 10 * 60e3) { const p = sunPosition(new Date(x), lat, lon); out.push({ az: p.az, alt: p.alt }); }
+  return out;
+}
+
+/** Bue for i dag: alle punkter av døgnet da sola er over horisonten (også i nord: midnattssol, overgangsdager med bare
+ *  oppgang eller nedgang). I polarnatt (mørketid) finnes ingen bue. Når sola går gjennom nord hopper x (draw deler den). */
+export function sunArc(path: { az: number; alt: number }[], pl: Place): [number, number][] {
+  return path.filter((p) => p.alt + 0.833 >= 0).map((p) => { const q = pl(p.az, Math.max(0, p.alt)); return [q.x, q.y] as [number, number]; });
 }
 
 // Måne med fase (den opplyste siden mot høyre når den vokser).
-export function moonState(moon: Moon, mp: ReturnType<Place>, cloud: number, sunAlt: number, lat: number, lon: number, mid: number, end: number) {
+/** `mt`: månens opp- og nedgang i dag (UTC ms), regnet én gang per dag. */
+export function moonState(moon: Moon, mp: ReturnType<Place>, cloud: number, sunAlt: number, mt: { rise: number | null; set: number | null }) {
   const r = 26, k = Math.cos(moon.phase * 2 * Math.PI), waxing = moon.phase < 0.5;
   // Opplyst side: halvbue + terminator (ellipse med rx = r*|k|).
   const side = waxing ? 1 : 0;
-  const mt = crossings((x) => moonPosition(new Date(x), lat, lon).alt, mid, end);
   return {
     x: mp.x, y: mp.y,
     a: moon.alt > -1 && mp.visible ? (1 - cloud * 0.7) * (sunAlt > 5 ? 0.55 : 1) : 0,

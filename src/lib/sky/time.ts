@@ -3,12 +3,33 @@
 
 export const TZ = 'Europe/Oslo';
 
-/** "14:05" (en-GB h23: lik i alle nettlesere; nb-NO gir i noen ICU "14.05" eller "kl. 14:05"). */
-export const hhmm = (d: Date | string | number) => new Date(d).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+// toLocale*String med timeZone lager en ny Intl.DateTimeFormat i hvert kall (~0,1 ms; på telefon over et halvt
+// sekund per sidelasting, siden sol/måne og timelisten kaller dagKey tusenvis av ganger). Derfor én formatter, og
+// dag + time huskes per UTC-time: Oslo er alltid hele timer fra UTC, og sommertid skifter på timen.
+const ymdh = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+const byHour = new Map<number, { day: string; hour: number }>();
+function osloHour(d: Date | string | number) {
+  const t = d instanceof Date ? d.getTime() : typeof d === 'number' ? d : Date.parse(d);
+  if (!Number.isFinite(t)) return { day: 'Invalid Date', hour: NaN, t };
+  const k = Math.floor(t / 3600e3);
+  let v = byHour.get(k);
+  if (!v) {
+    const p: Record<string, string> = {};
+    for (const x of ymdh.formatToParts(k * 3600e3)) p[x.type] = x.value;
+    v = { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) % 24 };
+    if (byHour.size > 20000) byHour.clear();
+    byHour.set(k, v);
+  }
+  return { ...v, t };
+}
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** "14:05" (h23, lik i alle nettlesere; nb-NO gir i noen ICU "14.05" eller "kl. 14:05"). */
+export const hhmm = (d: Date | string | number) => { const o = osloHour(d); return `${pad2(o.hour)}:${pad2(Math.floor((((o.t % 3600e3) + 3600e3) % 3600e3) / 60e3))}`; };
 /** Time på døgnet i Oslo (0–23). */
-export const hourOf = (d: Date | string | number) => Number(new Date(d).toLocaleString('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }));
+export const hourOf = (d: Date | string | number) => osloHour(d).hour;
 /** Dagnøkkel i Oslo-tid: "2026-12-01". */
-export const dayKey = (d: Date | string | number) => new Date(d).toLocaleDateString('sv-SE', { timeZone: TZ });
+export const dayKey = (d: Date | string | number) => osloHour(d).day;
 /** Dagnøkkel `n` dager etter `key` (kalenderdager, uavhengig av sommertid). */
 export function addDays(key: string, n: number): string {
   const [y, m, d] = key.split('-').map(Number) as [number, number, number];

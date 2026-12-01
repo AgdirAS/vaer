@@ -13,12 +13,12 @@ import { moonPosition, sunPosition } from '../sky/astro';
 import { css, glowStrength, overcast, skyColors, starVisibility, sunColor, type RGB } from '../sky/colors';
 import type { Hour } from '../weather';
 import { num } from '../weather';
-import { crossings, dayKey, hhmm, osloDay, peak } from '../sky/time';
+import { crossings, dayKey, hhmm, osloDay } from '../sky/time';
 import { langOf } from '../../i18n';
 import { ui } from '../../i18n/weather';
 import { H, HORIZON, IMG_Y, W, place } from './frame';
 import { clamp01, mixC } from './util';
-import { drawSky, drawSunArc, makeStars, moonState, sunArc } from './sky';
+import { drawSky, drawSunArc, makeStars, moonState, sunArc, sunPath } from './sky';
 import { drawAurora, makeAurora } from './aurora';
 import { auroraDark } from '../aurora';
 import { cloudColors, drawClouds, makeClouds, shown, stepClouds } from './clouds';
@@ -306,8 +306,18 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
   fit();
 
   let grassKey = '';
+  // Dagens astronomi (soloppgang og -nedgang, solbanen, høyeste solstand, månetider) endres bare med dagen og stedet:
+  // regnes én gang, ikke i hvert bilde mens glidebryteren beveger seg.
+  let day: { key: string; mid: number; end: number; sun: { az: number; alt: number }[]; rise: number | null; set: number | null; maxAlt: number; moon: { rise: number | null; set: number | null } } | null = null;
+  const dayAstro = (t: Date, lat: number, lon: number) => {
+    const key = `${dayKey(t)}|${lat}|${lon}`;
+    if (day?.key === key) return day;
+    const [mid, end] = osloDay(dayKey(t));
+    const sun = sunPath(lat, lon, mid, end);
+    const c = crossings((x) => sunPosition(new Date(x), lat, lon).alt + 0.833, mid, end);
+    return (day = { key, mid, end, sun, rise: c.rise, set: c.set, maxAlt: Math.max(...sun.map((p) => p.alt)), moon: crossings((x) => moonPosition(new Date(x), lat, lon).alt, mid, end) });
+  };
   return function draw(s: Scene) {
-    const t = s.t.valueOf();
     const sun = sunPosition(s.t, s.lat, s.lon);
     const moon = moonPosition(s.t, s.lat, s.lon);
     let h = s.hour;
@@ -334,7 +344,7 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
       const top = root.getBoundingClientRect().top;
       const toY = (cy: number) => (cy - top - view.ty) / view.k;
       const yT = toY(band.top), yB = toY(band.bottom);
-      const maxAlt = Math.max(5, peak((x) => sunPosition(new Date(x), s.lat, s.lon).alt, ...osloDay(dayKey(t))).alt);
+      const maxAlt = Math.max(5, dayAstro(s.t, s.lat, s.lon).maxAlt);
       const sMax = Math.sin((maxAlt * Math.PI) / 180);
       pl = (az: number, alt: number) => {
         const p = place(az, alt);
@@ -349,10 +359,10 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
     st.starsA = starVisibility(sun.alt) * (1 - cloud);
 
     // Solbue for i dag og tider for soloppgang/-nedgang.
-    const [mid, end] = osloDay(dayKey(t));
-    const sTimes = crossings((x) => sunPosition(new Date(x), s.lat, s.lon).alt + 0.833, mid, end);
+    const da = dayAstro(s.t, s.lat, s.lon);
+    const sTimes = { rise: da.rise, set: da.set };
     st.rise = st.set = st.polar = null;
-    st.arc = sunArc(s.lat, s.lon, mid, end, pl);
+    st.arc = sunArc(da.sun, pl);
     if (sTimes.rise) st.rise = label(pl(sunPosition(new Date(sTimes.rise), s.lat, s.lon).az, 0).x, hhmm(new Date(sTimes.rise)), bandY);
     if (sTimes.set) st.set = label(pl(sunPosition(new Date(sTimes.set), s.lat, s.lon).az, 0).x, hhmm(new Date(sTimes.set)), bandY);
     if (!sTimes.rise && !sTimes.set) st.polar = label(W / 2, st.arc.length ? T.midnightSunH : T.polarNightH, bandY);
@@ -364,7 +374,7 @@ export function initLandscape(root: HTMLElement, opts: LandscapeOpts = {}) {
     st.uv = uv != null ? `UV ${num(uv)}` : '';
     st.uvA = sunUp && uv != null ? 1 : 0;
 
-    st.moon = moonState(moon, pl(moon.az, moon.alt), cloud, sun.alt, s.lat, s.lon, mid, end);
+    st.moon = moonState(moon, pl(moon.az, moon.alt), cloud, sun.alt, da.moon);
 
     const cc = cloudColors(sun.alt, cloud, horizon);
     st.cloud = cloud;

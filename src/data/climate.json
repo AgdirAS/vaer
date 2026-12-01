@@ -90,7 +90,7 @@
    "overcastDays": 142,
    "solar": 1048,
    "winterDays": 0,
-   "summerDays": 80
+   "summerDays": 155
   },
   "oslo": {
    "elevation": 11,
@@ -108,7 +108,7 @@
    "overcastDays": 149,
    "solar": 984,
    "winterDays": 90,
-   "summerDays": 95
+   "summerDays": 151
   },
   "stavanger": {
    "elevation": 15,
@@ -126,7 +126,7 @@
    "overcastDays": 162,
    "solar": 967,
    "winterDays": 0,
-   "summerDays": 30
+   "summerDays": 153
   },
   "tromso": {
    "elevation": 16,
@@ -144,7 +144,7 @@
    "overcastDays": 232,
    "solar": 717,
    "winterDays": 162,
-   "summerDays": 0
+   "summerDays": 87
   },
   "trondheim": {
    "elevation": 12,
@@ -162,7 +162,7 @@
    "overcastDays": 179,
    "solar": 856,
    "winterDays": 96,
-   "summerDays": 26
+   "summerDays": 128
   },
   "alesund": {
    "elevation": 3,
@@ -180,7 +180,7 @@
    "overcastDays": 199,
    "solar": 863,
    "winterDays": 0,
-   "summerDays": 15
+   "summerDays": 135
   },
   "alta": {
    "elevation": 65,
@@ -342,7 +342,7 @@
    "overcastDays": 177,
    "solar": 967,
    "winterDays": 0,
-   "summerDays": 17
+   "summerDays": 146
   },
   "kirkenes": {
    "elevation": 12,
@@ -504,7 +504,7 @@
    "overcastDays": 136,
    "solar": 1009,
    "winterDays": 54,
-   "summerDays": 94
+   "summerDays": 153
   },
   "narvik": {
    "elevation": 39,

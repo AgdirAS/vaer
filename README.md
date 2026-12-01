@@ -23,7 +23,7 @@
 [![Last commit](https://img.shields.io/github/last-commit/AgdirAS/vaer)](https://github.com/AgdirAS/vaer/commits/main)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
-<img src="public/img/og/arendal-landscape.jpg" alt="Arendal in winter, drawn as a 1930s Norwegian travel poster" width="720">
+<img src=".github/assets/landscape.webp" alt="The Arendal page playing the forecast: rain at night, a grey winter day, dusk and clear night, with the sun, moon, sky and weather changing over the 1930s travel-poster landscape" width="720">
 
 </div>
 

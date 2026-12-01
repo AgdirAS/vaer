@@ -1,7 +1,7 @@
 // Dagsvalget over glidebryteren: dagskortene (med fisk i fiskemodus), piler når de ikke får plass,
 // og effektene når en ny dag velges.
 import { fishIcons } from '../fishing';
-import { dayKey, dayName, hourOf, icon, label, num, temp, type CityData } from '../weather';
+import { dayChip, dayKey, dayName, hourOf, icon, label, num, temp, type CityData } from '../weather';
 import type { PageCtx } from './context';
 import type { FishCache } from './fish';
 import type { Slider } from './slider';
@@ -31,7 +31,7 @@ export function initDayStrip({ root, $, L, UI }: PageCtx, tl: Timeline, d: CityD
       b.innerHTML = `<span class="lk-day-n">${UI.tonight}</span>${icon(hs[j]!.symbol, 28)}<span class="lk-day-t"><b>${temp(nt.max)}</b> ${temp(nt.min)}</span>${fishSpan(today)}`;
       b.title = `${UI.nightH}: ${temp(nt.min)} … ${temp(nt.max)}`;
     } else {
-      b.innerHTML = `<span class="lk-day-n">${dn.rel ?? dn.wd.slice(0, 3) + '.'}</span>${icon(day.symbol, 28)}<span class="lk-day-t"><b>${temp(day.max)}</b> ${temp(day.min)}</span>${fishSpan(day.date)}`;
+      b.innerHTML = `<span class="lk-day-n">${dayChip(day.date, today, L)}</span>${icon(day.symbol, 28)}<span class="lk-day-t"><b>${temp(day.max)}</b> ${temp(day.min)}</span>${fishSpan(day.date)}`;
       b.title = `${dn.wd}, ${dn.date}: ${label(day.symbol, L)}, ${temp(day.min)} … ${temp(day.max)}${day.precip ? `, ${num(day.precip)} mm` : ''}`;
     }
     b.addEventListener('click', () => {

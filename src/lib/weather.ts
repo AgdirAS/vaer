@@ -142,6 +142,12 @@ export function dayName(key: string, today = dayKey(new Date()), L: Lang): { wd:
   return { wd: t0.weekdays[dt.getUTCDay()]!, date: `${d}. ${t0.months[m - 1]}`, rel: diff >= 0 && diff <= 2 ? t0.rel[diff]! : null };
 }
 
+/** Kort navn i dagsvelgeren: «i dag», «i morgen», ellers ukedag («tor.»); «i overmorgen» er for langt for et kort. */
+export function dayChip(key: string, today: string, L: Lang): string {
+  const dn = dayName(key, today, L);
+  return dn.rel && dn.rel !== lx(L).rel[2] ? dn.rel : `${dn.wd.slice(0, 3)}.`;
+}
+
 const toDate = (t: number | null) => (t == null ? null : new Date(t));
 
 /** Soloppgang og solnedgang (solens øvre kant ved horisonten, −0,833°) for gitt dag i Oslo-tid. I mørketid

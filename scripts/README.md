@@ -35,6 +35,7 @@ Resultatene av de fleste skriptene ligger allerede i repoet. Du trenger dem bare
 |---|---|---|
 | `localities.ts` | `src/data/localities.json`: fylker, kommuner og ~4 700 steder (by, tettsted, grend) med koordinater | Kartverket stedsnavn og kommuneinfo (CC BY 4.0) |
 | `climate.ts` | `src/data/climate.json`: klima for de kuraterte stedene, siste 10 hele år | Open-Meteo ERA5 (CC BY 4.0). Har døgngrense; kjør på nytt neste dag, så fortsetter det fra den delvise filen |
+| `locality-sea.ts` | `src/data/locality-sea.json`: Kartverket-stedene som ligger innen 4 km fra sjøen; velger felles landskap (kyst/fjord eller innland) | Natural Earth 10m kystlinje (public domain): `bun scripts/locality-sea.ts <ne_10m_coastline.geojson>` |
 | `nibio-stations.ts` | `src/data/nibio-stations.json`: NIBIO LMT-stasjonene med koordinater | IPM Decisions-katalogen (NIBIO) |
 
 ## Kart (kjøres sjelden)
@@ -50,6 +51,7 @@ Resultatene av de fleste skriptene ligger allerede i repoet. Du trenger dem bare
 | Skript | Hva det gjør |
 |---|---|
 | `gen-landscape.ts` | Lager dag- og nattbilde for et sted med OpenAI-bildemodellen (`OPENAI_API_KEY=… bun scripts/gen-landscape.ts <slug>`) ut fra `poster` i stedsfilen, eller skriver ut promptene for ChatGPT (`bun scripts/gen-landscape.ts <slug> prompt`). Kilde-PNG havner i `design/src/` (ikke i git) |
+| `gen-landscape.ts scene:<id>` | Felles scener for steder uten eget bilde (`src/data/scenes.ts`): `… scene:fjord` eller `… scenes` for alle |
 | `landscape-finish.py` | Gjør PNG-ene i `design/src/` om til WebP i to størrelser i stedets mappe `src/data/places/<slug>/` og retter nattbildet med dagbildets alfakanal (`python3 scripts/landscape-finish.py <slug>`) |
 
 ## Logo og ikoner

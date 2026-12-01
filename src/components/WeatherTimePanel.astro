@@ -1,7 +1,7 @@
 ---
 // Dagsvalg og glidebryter i ett glasspanel øverst på værsiden (WeatherPage.astro). Dagene er forhåndsbygd HTML;
 // src/lib/weather-page/ tegner dem på nytt med ferske data og styrer glidebryteren.
-import { dayKey, dayName, icon, label, temp, type CityData } from '../lib/weather';
+import { dayChip, dayKey, dayName, icon, label, temp, type CityData } from '../lib/weather';
 import { langOf } from '../i18n';
 import { ui } from '../i18n/weather';
 
@@ -16,7 +16,7 @@ const ssrDays = data ? data.days.filter((d) => d.date >= today).slice(0, 8) : []
 <button type="button" class="lk-dayarr lk-dayarr-l press" data-dayarr="-1" aria-label={T.prevDays} hidden><svg viewBox="0 0 8 12" width="9" height="14" aria-hidden="true"><path d="M6.5 1 1.5 6l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="lk-days" data-days role="group" aria-label={T.days}>
   {ssrDays.map((d) => { const dn = dayName(d.date, today, L); return (
-    <button type="button" class="lk-day glass press" data-day={d.date} title={`${dn.wd}, ${dn.date}: ${label(d.symbol, L)}, ${temp(d.min)} … ${temp(d.max)}`}><span class="lk-day-n">{dn.rel ?? dn.wd.slice(0, 3) + '.'}</span><Fragment set:html={icon(d.symbol, 28)} /><span class="lk-day-t"><b>{temp(d.max)}</b> {temp(d.min)}</span></button>
+    <button type="button" class="lk-day glass press" data-day={d.date} title={`${dn.wd}, ${dn.date}: ${label(d.symbol, L)}, ${temp(d.min)} … ${temp(d.max)}`}><span class="lk-day-n">{dayChip(d.date, today, L)}</span><Fragment set:html={icon(d.symbol, 28)} /><span class="lk-day-t"><b>{temp(d.max)}</b> {temp(d.min)}</span></button>
   ); })}
 </div>
 <button type="button" class="lk-dayarr lk-dayarr-r press" data-dayarr="1" aria-label={T.nextDays} hidden><svg viewBox="0 0 8 12" width="9" height="14" aria-hidden="true"><path d="M6.5 1 1.5 6l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -79,7 +79,7 @@ const ssrDays = data ? data.days.filter((d) => d.date >= today).slice(0, 8) : []
     .lk-days :global(.lk-day:active) { transform: translateY(0) scale(0.97); transition-duration: 80ms; }
   }
   .lk-days :global(.lk-day .wi) { flex: none; }
-  .lk-days :global(.lk-day-n) { font-size: 13px; font-weight: 600; }
+  .lk-days :global(.lk-day-n) { font-size: 13px; font-weight: 600; white-space: nowrap; }
   .lk-days :global(.lk-day-t) { font-size: 13px; opacity: 0.8; font-variant-numeric: tabular-nums; }
   .lk-days :global(.lk-day-t b) { font-family: var(--f-head); font-size: 15px; }
   /* Dager og glidebryter i ett glasspanel. */
@@ -138,11 +138,21 @@ const ssrDays = data ? data.days.filter((d) => d.date >= today).slice(0, 8) : []
   /* Hovedperiodens start over båndet. */
   .lk-band :global(i) { position: absolute; left: 0; bottom: calc(100% + 1px); font-style: normal; font-size: 11px; font-weight: 600; line-height: 1; color: #9FE3CF; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .lk-band :global(.lk-band-minor) { background: rgba(159, 227, 207, 0.4); }
+  /* Telefon: kortene stables (dag, ikon, temperaturer) og blir smale, så fem–seks dager får plass i bredden. */
+  @media (max-width: 600px) {
+    .lk-days { gap: 5px; }
+    .lk-days :global(.lk-day) { flex: 1 0 58px; grid-template-columns: auto; grid-template-areas: 'n' 'i' 't' 'f'; justify-items: center; text-align: center; padding: 6px 4px; row-gap: 1px; }
+    .lk-days :global(.lk-day .wi) { width: 24px; height: 24px; }
+    .lk-days :global(.lk-day-n) { font-size: 12px; }
+    .lk-days :global(.lk-day-t) { font-size: 11px; white-space: nowrap; }
+    .lk-days :global(.lk-day-t b) { font-size: 14px; }
+  }
   @media (max-width: 760px) {
     .lk-days { padding-left: 0; }
     .lk-days { margin-right: 0; padding-right: 0; }
     .lk-dayarr-r { right: 4px; }
     .lk-days :global(.lk-day) { flex: 0 0 96px; }
+    @media (max-width: 600px) { .lk-days :global(.lk-day) { flex: 0 0 62px; } }
     .lk-nowbtn { padding: 0 11px; }
   }
 </style>

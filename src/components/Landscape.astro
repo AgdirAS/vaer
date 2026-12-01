@@ -1,25 +1,29 @@
 ---
 // Det levende landskapet (fullskjerm): alt er i én <canvas> som tegnes av src/lib/landscape/ — himmel, sol, måne,
-// skyer, bybilde (src/data/places/<slug>/<årstid>-day|night.webp; uten det en åssilhuett),
+// skyer, bybilde (src/data/places/<slug>/<årstid>-day|night.webp; uten det en felles scene, src/data/scenes.ts, eller en åssilhuett),
 // nedbør, tåke, gress med dugg og vindfløy. Her velges bare hvilke bilder som er tilgjengelige.
 import { H, W } from '../lib/landscape';
 import { placeBySlug } from '../data/places';
 import { imagesOf } from '../data/place-images';
+import { SCENES, type SceneId } from '../data/scenes';
 import { langOf } from '../i18n';
 import { av } from '../i18n/weather';
 
-interface Props { slug: string }
-const { slug } = Astro.props;
+/** `fallback`: felles scene (src/lib/scenes.ts) når stedet ikke har eget bilde. */
+interface Props { slug: string; fallback?: SceneId }
+const { slug, fallback } = Astro.props;
 const T = av(langOf(Astro.url));
 
 // Bildene ligger i stedets mappe (src/data/places/<slug>/, se src/data/place-images.ts). Et sted kan låne et annet steds
-// bilde (`image` i stedsfilen). Et sted uten bilde har ingenting: landskapet tegner en åssilhuett (ingen 404).
+// bilde (`image` i stedsfilen). Uten eget bilde brukes den felles scenen `fallback`; uten den en åssilhuett (ingen 404).
 const place = placeBySlug(slug);
-const imgSlug = place?.image ?? slug;
+const own = place?.image ?? slug;
+const useScene = !imagesOf(own).length && fallback ? fallback : null;
+const imgSlug = useScene ? `scene:${useScene}` : own;
 const images = imagesOf(imgSlug);
-// Horisont i bildet (px ovenfra, ved høyde 1024), satt av /dev/horizons i bildestedets fil; landskapet senker bildet slik at
-// denne linjen faller sammen med felles horisont (sol, måne).
-const hz = placeBySlug(imgSlug)?.horizon ?? 440;
+// Horisont i bildet (px ovenfra, ved høyde 1024), satt av /dev/horizons i bildestedets fil (scener: src/data/scenes.ts);
+// landskapet senker bildet slik at denne linjen faller sammen med felles horisont (sol, måne).
+const hz = (useScene ? SCENES[useScene].horizon : placeBySlug(imgSlug)?.horizon) ?? 440;
 ---
 <div class="av" data-landscape data-images={JSON.stringify(images)} data-seasons={place?.seasons ? JSON.stringify(place.seasons) : undefined} data-slug={imgSlug} data-hz={hz} aria-hidden="true">
   <canvas class="av-scene" data-a="scene"></canvas>

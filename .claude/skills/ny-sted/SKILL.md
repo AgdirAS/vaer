@@ -33,7 +33,7 @@ bun scripts/climate.ts
 Open-Meteo har en døgngrense. Skriptet fortsetter fra den delvise filen; blir det avbrutt, kjør det igjen neste dag.
 
 ## 4. Landskapsbilde (valgfritt)
-Uten bilde viser siden en åssilhuett, og det er greit. Bilde: skillen `byplakat` (koster penger, spør eieren først).
+Uten eget bilde viser siden en felles scene etter stedstype og beliggenhet (src/lib/scenes.ts), og det er greit. Bilde: skillen `byplakat` (koster penger, spør eieren først).
 Eller `image: '<annen slug>'` for å låne et annet steds bilde.
 
 ## 5. Kontroll

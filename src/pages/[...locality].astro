@@ -10,6 +10,7 @@ import FishingPage from '../components/FishingPage.astro';
 import type { Spot } from '../data/places';
 import { fetchLocalityData } from '../lib/data-edge';
 import { waitUntilOf } from '../lib/site';
+import { bySea, sceneFor } from '../lib/scenes';
 import { cellId } from '../lib/grid-cells';
 import { fishingPlaceOf } from '../lib/fishing-places';
 import { localityLd, pageLd, websiteLd } from '../lib/seo';
@@ -62,4 +63,4 @@ const srcNote = T.srcNote;
 ---
 {cv
   ? <FishingPage cv={cv} hours={d ? hourly(d.hours) : null} />
-  : <Base title={title} description={description} image={`/img/og/${near.slug}-landscape.jpg`} jsonld={jsonld}><WeatherPage place={place} data={d} src={cell} srcNote={srcNote} sunPage={v.t === 'by'} /><LocalityInfo v={v} crumbs={crumbs} /></Base>}
+  : <Base title={title} description={description} image={`/img/og/${near.slug}-landscape.jpg`} jsonld={jsonld}><WeatherPage place={place} data={d} fallback={sceneFor({ lat: v.lat, lon: v.lon, coast: bySea(v.slug), alt: d?.place.alt })} src={cell} srcNote={srcNote} sunPage={v.t === 'by'} /><LocalityInfo v={v} crumbs={crumbs} /></Base>}

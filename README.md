@@ -38,6 +38,8 @@ Made by [Agdir](https://agdir.no) (Agdir Drift AS, Arendal).
 
 - **Live landscape** on one `<canvas>`: sky colour from the sun's altitude, the sun's arc for the day, the moon with its
   phase, clouds, precipitation, fog, thunder, a windsock and frost on the grass
+- **35 hand‑made posters** in the style of 1930s Norwegian travel posters, and 7 shared scenes (coast, fjord, Arctic,
+  inland, mountain, national park, island) chosen by location and altitude for the ~4,700 other places
 - **Correct in the Arctic**: polar night, midnight sun and days with only a sunrise or only a sunset
 - **Forecast** from MET Norway: now, 48 hours and the days ahead, plus warnings and what to wear
 - **Fishing calendar** with solunar periods and the sea fishing rules from Fiskeridirektoratet

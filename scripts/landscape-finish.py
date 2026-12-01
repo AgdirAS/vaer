@@ -13,14 +13,16 @@ from PIL import Image, ImageEnhance
 
 SRC = 'design/src'
 PLACES = 'src/data/places'
+SCENES = 'src/data/scenes'  # felles scener: design/src/scene-<id>-<årstid>-*.png → src/data/scenes/<id>/
 
 
 def save(im, base, dn):
-    # base = '<slug>-<årstid>' → src/data/places/<slug>/<årstid>-<dn>.webp
+    # base = '<slug>-<årstid>' → src/data/places/<slug>/<årstid>-<dn>.webp (scene-<id>-<årstid> → src/data/scenes/<id>/)
     slug, season = base.rsplit('-', 1)
-    out_dir = f'{PLACES}/{slug}'
+    scene = slug.startswith('scene-')
+    out_dir = f'{SCENES}/{slug[6:]}' if scene else f'{PLACES}/{slug}'
     os.makedirs(out_dir, exist_ok=True)
-    if not os.path.exists(f'{out_dir}/index.ts'):
+    if not scene and not os.path.exists(f'{out_dir}/index.ts'):
         print(f'NB: {out_dir}/index.ts mangler; bildet vises først når stedet har en fil (se CONTRIBUTING.md)')
     name = f'{season}-{dn}'
     for width in (1536, 960):
@@ -34,7 +36,8 @@ import sys
 ONLY = sys.argv[1:]  # python3 scripts/landscape-finish.py ref winter → bare de som har et av ordene i navnet
 for path in sorted(glob.glob(f'{SRC}/*-day.png')):
     base = os.path.basename(path)[:-len('-day.png')]
-    if ONLY and not any(o in base.split('-') for o in ONLY):
+    # Treff på hele slug-en (mo-i-rana, scene-fjord) eller på et av ordene (winter).
+    if ONLY and not any(o == base.rsplit('-', 1)[0] or o in base.split('-') for o in ONLY):
         continue
     day = Image.open(path).convert('RGBA')
     save(day, base, 'day')

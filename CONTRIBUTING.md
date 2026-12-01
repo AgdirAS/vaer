@@ -4,8 +4,8 @@ Takk for at du vil bidra! Du kan gjøre to ting for ditt eget sted:
 
 - **[Nytt sted](#nytt-sted)**: gi et sted sin egen side med omtale, merke på kartet og plass i «Været i ord». Det kan være
   en by, men også et fjell, en øy, et skisenter, et hytteområde eller en nasjonalpark.
-- **[Bilde av ditt sted](#bilde-av-ditt-sted)**: et landskapsbilde i samme stil som resten. Har et sted ikke noe bilde,
-  viser siden bare en enkel åsprofil.
+- **[Bilde av ditt sted](#bilde-av-ditt-sted)**: et landskapsbilde i samme stil som resten. Har et sted ikke noe eget bilde,
+  viser siden et felles landskap (kyst, fjord, innland, fjell …).
 
 Alt som hører til et sted, ligger i **én mappe**: `src/data/places/<slug>/`.
 
@@ -17,6 +17,9 @@ src/data/places/arendal/
   winter-night.webp
   winter-night-960.webp
 ```
+
+Steder uten eget bilde viser et felles landskap som passer stedet (kystbygd, fjordbygd, innland, fjell, nasjonalpark,
+øy eller arktisk kyst), men et eget bilde er alltid bedre.
 
 Kode, tekstrettelser og nynorsk er også velkomne. Se [Annen kode](#annen-kode) nederst.
 

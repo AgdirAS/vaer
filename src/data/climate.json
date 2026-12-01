@@ -1,6 +1,7 @@
 {
  "source": "Open-Meteo (ERA5 reanalyse, CC BY 4.0)",
  "periods": "2016-01-01…2025-12-31",
+ "summer": 10,
  "cities": {
   "bergen": {
    "elevation": 14,
@@ -558,7 +559,7 @@
    "overcastDays": 134,
    "solar": 1055,
    "winterDays": 77,
-   "summerDays": 81
+   "summerDays": 147
   },
   "skien": {
    "elevation": 23,
@@ -576,7 +577,7 @@
    "overcastDays": 138,
    "solar": 1018,
    "winterDays": 77,
-   "summerDays": 89
+   "summerDays": 150
   },
   "steinkjer": {
    "elevation": 10,
@@ -630,7 +631,7 @@
    "overcastDays": 136,
    "solar": 1029,
    "winterDays": 60,
-   "summerDays": 89
+   "summerDays": 149
   }
  }
 }

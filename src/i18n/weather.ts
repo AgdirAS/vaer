@@ -331,14 +331,16 @@ export const gv = dict({
 
 /** Search.astro. */
 export const mk = dict({
-  dialog: 'Velg sted', placeholder: 'Søk etter by eller sted …', close: 'Lukk', near: 'Nærmeste sted',
+  dialog: 'Velg sted', placeholder: 'Søk etter sted eller adresse …', close: 'Lukk', near: 'Nærmeste sted',
+  namesH: 'Andre stedsnavn', addrH: 'Adresser',
   recent: 'Siste søk', none: 'Fant ingenting.', all: 'Alle fylker og steder', hits: (n: number) => `${n} treff`,
   del: (n: string) => `Fjern ${n} fra siste søk`,
   types: { by: 'by', tettsted: 'tettsted', grend: 'grend' },
   noGeo: 'Posisjon er ikke tilgjengelig', seeking: 'Søker …', notNorway: 'Du er ikke i Norge',
   loadFail: 'Kunne ikke laste stedene', geoFail: 'Fant ikke posisjonen din',
 }, {
-  dialog: 'Vel stad', placeholder: 'Søk etter by eller stad …', close: 'Lukk', near: 'Nærmaste stad',
+  dialog: 'Vel stad', placeholder: 'Søk etter stad eller adresse …', close: 'Lukk', near: 'Nærmaste stad',
+  namesH: 'Andre stadnamn', addrH: 'Adresser',
   recent: 'Siste søk', none: 'Fann ingenting.', all: 'Alle fylke og stader', hits: (n: number) => `${n} treff`,
   del: (n: string) => `Fjern ${n} frå siste søk`,
   types: { by: 'by', tettsted: 'tettstad', grend: 'grend' },

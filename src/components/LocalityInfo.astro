@@ -12,8 +12,9 @@ import Measurements from './Measurements.astro';
 import { t as tt } from '../i18n/places';
 import { t as tc } from '../i18n/common';
 
-interface Props { v: Locality; crumbs: [string, string][]; kind?: PlaceKind }
-const { v, crumbs, kind } = Astro.props;
+/** `lead`: første setning i stedet for «X er en grend i …» (punktsidene, der Kartverket har hundrevis av stedstyper). */
+interface Props { v: Locality; crumbs: [string, string][]; kind?: PlaceKind; lead?: string }
+const { v, crumbs, kind, lead } = Astro.props;
 const L = langOf(Astro.url);
 const T = tt(L);
 const today = dayKey(new Date());
@@ -42,7 +43,7 @@ const xy = (n: number) => n.toFixed(3).replace('.', ',');
     </nav>
     <h2 id="vt-h">{v.n}</h2>
     <p class="vt-lead">
-      {T.isA(v.n, kind ? T.kindA[kind] : T.typeA[v.t], where)}
+      {lead ?? T.isA(v.n, kind ? T.kindA[kind] : T.typeA[v.t], where)}
       {' '}{sunLine}
     </p>
     <div class="vt-cards">

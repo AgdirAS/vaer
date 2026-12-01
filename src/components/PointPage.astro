@@ -1,0 +1,60 @@
+---
+// Værsiden for et punkt: et stedsnavn (/sted/<nr>), en adresse (/adresse/<id>) eller «min posisjon» (/punkt/<lat>/<lon>), på
+// begge språk (sidene i src/pages/{sted,adresse,punkt} og nn/). Samme levende landskap og varsel som bygdesidene, men varselet
+// er for selve punktet: finere rute (0,02°) og høyden der fra Kartverkets terrengmodell (src/lib/grid-cells.ts, pointId).
+// Under: samme oversikt som for bygder (LocalityInfo) med naboer, sol og målinger. Sidene er ikke indeksert (noindex).
+import Base from '../layouts/Base.astro';
+import WeatherPage from './WeatherPage.astro';
+import LocalityInfo from './LocalityInfo.astro';
+import type { Point } from '../lib/kartverket';
+import { countyOf, km, localities, municipalityOf, nearestCity, whereIn, type Locality } from '../lib/localities';
+import { heightAt } from '../lib/geo-edge';
+import { pointId } from '../lib/grid-cells';
+import { fetchLocalityData } from '../lib/data-edge';
+import { bySea, sceneFor } from '../lib/scenes';
+import { nowOf } from '../lib/weather-text';
+import { dayKey, hhmm, label, temp } from '../lib/weather';
+import { sunDay } from '../lib/sun';
+import { pageLd, websiteLd } from '../lib/seo';
+import { waitUntilOf } from '../lib/site';
+import { href, langOf } from '../i18n';
+import { t as tt } from '../i18n/places';
+
+interface Props { point: Point }
+const { point: p } = Astro.props;
+const L = langOf(Astro.url);
+const T = tt(L);
+const waitUntil = waitUntilOf(Astro.locals);
+
+const h0 = await heightAt(p.lat, p.lon, waitUntil);
+const alt = h0 == null ? null : Math.max(0, Math.round(h0));
+const src = pointId(p.lat, p.lon, alt);
+const d = await fetchLocalityData(src, waitUntil);
+
+// Nærmeste bygd: havet (ved sjøen innen 3 km) og fiskesiden.
+let near = localities[0]!, nearKm = Infinity;
+for (const x of localities) { const k = km(x, p); if (k < nearKm) { nearKm = k; near = x; } }
+const coast = nearKm < 3 && bySea(near.slug);
+
+const v: Locality = { k: `pt:${p.path}`, n: p.name, slug: p.path, t: 'grend', muni: p.muni, county: p.county, lat: p.lat, lon: p.lon };
+const pg = municipalityOf(v), nv = countyOf(v);
+const where = whereIn(v, L);
+const h = T.vaeret(p.loc);
+const title = T.vTitle(h, pg ? T.kommune(pg.n) : nv?.n ?? '');
+const n = d ? nowOf(d, new Date(), L) : null;
+const tm = n?.tomorrow ? T.vTomorrow(`${temp(n.tomorrow.min)}…${temp(n.tomorrow.max)}`, n.tomorrow.symbol ? label(n.tomorrow.symbol, L) : '') : '';
+const sun = sunDay(dayKey(new Date()), p.lat, p.lon);
+// «Adressenavn» (veg- og områdenavn) sier ingenting for leseren; andre typer (gard, fjell, hyttefelt …) tas med.
+const what = p.kind !== 'sted' ? p.what : p.what === 'Adressenavn' ? '' : p.what.toLowerCase();
+const lead = T.pointLead(p.name, what, where, alt);
+const description = `${n ? `${T.vNow(h, temp(n.hour.temp), n.what)}${tm}${T.vForecast}` : T.vNoData(h)} ${lead}${sun.rise && sun.set ? T.sunShort(hhmm(sun.rise), hhmm(sun.set)) : ''}`;
+const path = href(L, `/${p.path}`);
+const crumbs: [string, string][] = [[T.steder, href(L, '/steder')], ...(nv ? [[nv.n, href(L, `/${nv.slug}`)] as [string, string]] : []), [p.name, path]];
+const jsonld = [websiteLd(L), ...pageLd(path, h, description, crumbs)];
+const place = { slug: p.path, name: p.name, loc: p.loc, lat: p.lat, lon: p.lon };
+const city = nearestCity(p).place;
+---
+<Base title={title} description={description} image={`/img/og/${city.slug}-landscape.jpg`} jsonld={jsonld}>
+  <WeatherPage place={place} data={d} muni={p.muni} coast={coast} fallback={sceneFor({ lat: p.lat, lon: p.lon, coast, alt })} src={src} srcNote={T.pointNote(alt)} sunPage={false} fishing={`${near.slug}/fiske`} />
+  <LocalityInfo v={v} crumbs={crumbs} lead={lead} />
+</Base>

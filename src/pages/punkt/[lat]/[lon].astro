@@ -1,0 +1,10 @@
+---
+// /punkt/<lat>/<lon> (desimalkomma, tre desimaler): været der du er («Nærmeste sted» i søket), src/components/PointPage.astro.
+import PointPage from '../../../components/PointPage.astro';
+import { pointFor } from '../../../lib/point-route';
+export const prerender = false;
+
+const p = await pointFor(Astro, 'punkt');
+if (p instanceof Response) return p;
+---
+<PointPage point={p} />

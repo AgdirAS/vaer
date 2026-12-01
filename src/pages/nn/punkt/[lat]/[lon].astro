@@ -1,0 +1,10 @@
+---
+// nn: /nn/punkt/<lat>/<lon> (som src/pages/punkt/[lat]/[lon].astro).
+import PointPage from '../../../../components/PointPage.astro';
+import { pointFor } from '../../../../lib/point-route';
+export const prerender = false;
+
+const p = await pointFor(Astro, 'punkt');
+if (p instanceof Response) return p;
+---
+<PointPage point={p} />

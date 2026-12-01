@@ -24,8 +24,8 @@ import { ui } from '../i18n/weather';
 // For steder (Locality): `scene` er landskapsbildets navn, `fallback` den felles scenen når det ikke finnes noe bilde,
 // `src` er nærmeste av 31 steder med data, `srcNote` forteller det under prognosen. Tom `place.loc` → "X: vær".
 /** `muni` (kommunenummer) og `coast`: hvilke farevarsler fra MET som gjelder stedet (src/lib/metalerts.ts). */
-interface Props { place: Spot; data?: CityData | null; scene?: string; fallback?: SceneId; muni?: string; coast?: boolean; src?: string; srcNote?: string; sunPage?: boolean }
-const { place, data, scene = place.slug, fallback, muni, coast, src = place.slug, srcNote } = Astro.props;
+interface Props { place: Spot; data?: CityData | null; scene?: string; fallback?: SceneId; muni?: string; coast?: boolean; src?: string; srcNote?: string; sunPage?: boolean; fishing?: string }
+const { place, data, scene = place.slug, fallback, muni, coast, src = place.slug, srcNote, fishing } = Astro.props;
 const L = langOf(Astro.url), T = ui(L);
 const isCity = src === place.slug;
 // /<sted>/sol finnes for byer (t: 'by').
@@ -50,7 +50,7 @@ const sunPage = Astro.props.sunPage ?? isCity;
 
   <WeatherTimePanel data={data} />
 
-  <WeatherNow place={place} data={data} />
+  <WeatherNow place={place} data={data} fishing={fishing} />
 
   <section class="lk-bottom">
     <div class="lk-morerow" data-morerow>

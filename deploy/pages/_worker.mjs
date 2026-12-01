@@ -57,6 +57,8 @@ export default {
     }
     const res = await render();
     if (res.status === 200) return withHeaders(res, 'MISS', url);
+    // Omdirigering fra siden selv (f.eks. /sted/<nr> for en bygd vi har → /<bygd>): sendes videre som den er.
+    if (res.status >= 301 && res.status <= 308) return res;
     // Ikke en bygd: _redirects og 404.html håndteres av ASSETS.
     return isLocality ? env.ASSETS.fetch(request) : res;
   },

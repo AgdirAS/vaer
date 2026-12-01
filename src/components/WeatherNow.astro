@@ -8,8 +8,9 @@ import { nowOf } from '../lib/weather-text';
 import { href, langOf } from '../i18n';
 import { ui } from '../i18n/weather';
 
-interface Props { place: Spot; data?: CityData | null }
-const { place, data } = Astro.props;
+/** `fishing`: stien til fiskesiden (uten språk), standard `<slug>/fiske`; punkter (/sted, /adresse) bruker nærmeste bygd. */
+interface Props { place: Spot; data?: CityData | null; fishing?: string }
+const { place, data, fishing = `${place.slug}/fiske` } = Astro.props;
 const L = langOf(Astro.url), T = ui(L);
 const n = data ? nowOf(data, new Date(), L) : null;
 const eveSsr = hourOf(new Date()) >= 20;
@@ -65,7 +66,7 @@ const eveSsr = hourOf(new Date()) >= 20;
       <p><b>{T.fishWhen}</b> <span data-fish-per></span></p>
       <p hidden><b>{T.seaH}</b> <span data-fish-sea></span></p>
       <details class="lk-fish-why"><summary>{T.fishWhy}</summary><p data-fish-why></p></details>
-      <p class="lk-fish-more"><a href={href(L, `/${place.slug}/fiske`)}>{T.fishMore(place.loc || T.inName(place.name))}</a></p>
+      <p class="lk-fish-more"><a href={href(L, `/${fishing}`)}>{T.fishMore(place.loc || T.inName(place.name))}</a></p>
     </div>
   </details>
 </section>

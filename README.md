@@ -47,6 +47,8 @@ Made by [Agdir](https://agdir.no) (Agdir Drift AS, Arendal).
   nowcasting: «Regn om ca. 15 min»
 - **Fishing calendar** with solunar periods, tides, waves and sea temperature for places by the sea, and the sea
   fishing rules from Fiskeridirektoratet
+- **Any address or place name**: search every street address and every official place name in Norway (farms, cabin
+  areas, mountains, lakes) from Kartverket, and get a forecast for that exact spot, corrected for its altitude
 - **Climate** for the curated places from ERA5, and **station measurements** from NIBIO for any place
 - **Private by design**: no cookies, no analytics, no third‑party scripts or fonts; the browser never talks to met.no
 
@@ -116,7 +118,7 @@ lives in one folder. See [CONTRIBUTING.md](CONTRIBUTING.md) (in Norwegian) and t
 ## Data and attribution
 
 - Weather forecast: [MET Norway](https://api.met.no) Locationforecast 2.0, CC BY 4.0
-- Place names and coordinates: [Kartverket](https://www.kartverket.no) stedsnavn / kommuneinfo, CC BY 4.0
+- Place names, addresses and heights: [Kartverket](https://www.kartverket.no) stedsnavn, adresser, høydedata and kommuneinfo, CC BY 4.0
 - Climate: [Open-Meteo](https://open-meteo.com) ERA5 archive, CC BY 4.0
 - Station measurements: [NIBIO Landbruksmeteorologisk tjeneste](https://lmt.nibio.no) (LMT)
 - Relief: [Natural Earth](https://www.naturalearthdata.com) and [AWS Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)

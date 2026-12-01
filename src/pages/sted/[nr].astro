@@ -1,0 +1,10 @@
+---
+// /sted/<stedsnummer>: været for et stedsnavn fra Kartverket (gård, hyttefelt, fjell …), src/components/PointPage.astro.
+import PointPage from '../../components/PointPage.astro';
+import { pointFor } from '../../lib/point-route';
+export const prerender = false;
+
+const p = await pointFor(Astro, 'sted');
+if (p instanceof Response) return p;
+---
+<PointPage point={p} />

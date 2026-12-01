@@ -55,20 +55,41 @@ const list = [...places].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
   }
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
-  let seq = 0, sel = -1;
+  // Først våre egne steder (straks, fra /steder.json), så etter en kort pause alle stedsnavn og adresser fra Kartverket
+  // (via /data/sok.json, src/lib/geo-edge.ts; nettleseren spør aldri Kartverket selv). Ikke i fiskemodus.
+  type GeoHit = { n: string; path: string; sub: string };
+  type Remote = { names: GeoHit[]; addresses: GeoHit[] };
+  let seq = 0, sel = -1, remoteTimer = 0;
   q.addEventListener('input', async () => {
     const v = q.value, my = ++seq;
+    clearTimeout(remoteTimer);
     if (!v.trim()) return show([], '');
-    try { const hits = await search(v); if (my === seq) show(hits, v); } catch { if (my === seq) show([], v); }
+    const hits = await search(v).catch(() => [] as Hit[]);
+    if (my !== seq) return;
+    const remote = !cities && v.trim().length >= 3;
+    show(hits, v, null, remote);
+    if (!remote) return;
+    remoteTimer = window.setTimeout(async () => {
+      const r = await fetch(`/data/sok.json?q=${encodeURIComponent(v.trim())}`).then((x) => (x.ok ? (x.json() as Promise<Remote>) : null)).catch(() => null);
+      if (my === seq) show(hits, v, r, false);
+    }, 250);
   });
-  function show(hits: Hit[], v: string) {
+  /** `pending`: Kartverket-svaret er på vei, så «Fant ingenting.» venter. */
+  function show(hits: Hit[], v: string, r: Remote | null = null, pending = false) {
     const on = !!v.trim();
-    top.hidden = on; recentBox.hidden = on || !recent().length; res.hidden = !on || !hits.length; none.hidden = !on || hits.length > 0;
-    q.setAttribute('aria-expanded', String(on && hits.length > 0));
+    const local = new Set(hits.map((h) => h.slug));
+    const names = (r?.names ?? []).filter((x) => !local.has(x.path)), addrs = r?.addresses ?? [];
+    const total = hits.length + names.length + addrs.length;
+    top.hidden = on; recentBox.hidden = on || !recent().length; res.hidden = !on || !total; none.hidden = !on || total > 0 || pending;
+    q.setAttribute('aria-expanded', String(on && total > 0));
     // Skjermleseren får antall treff (eller «Fant ingenting.») når listen endres.
-    count.textContent = on ? (hits.length ? T.hits(hits.length) : T.none) : '';
+    count.textContent = on && !(pending && !total) ? (total ? T.hits(total) : T.none) : '';
     sel = -1;
-    res.innerHTML = hits.map((h, i) => `<li role="option" id="mk-o${i}"><a href="${href(L, `/${h.slug}`)}"><span>${esc(h.n)}</span><small>${h.t === 'by' ? LOCALITY_TYPES.by + ', ' : h.t === 'grend' ? LOCALITY_TYPES.grend + ', ' : ''}${esc(h.sub)}</small></a></li>`).join('');
+    const item = (path: string, n: string, sub: string) => `<li role="option"><a href="${esc(href(L, `/${path}`))}"><span>${esc(n)}</span><small>${esc(sub)}</small></a></li>`;
+    const group = (h: string, list: GeoHit[]) => (list.length ? `<li role="presentation" class="mk-g">${esc(h)}</li>${list.map((x) => item(x.path, x.n, x.sub)).join('')}` : '');
+    res.innerHTML = hits.map((h) => item(h.slug, h.n, `${h.t === 'by' ? LOCALITY_TYPES.by + ', ' : h.t === 'grend' ? LOCALITY_TYPES.grend + ', ' : ''}${h.sub}`)).join('')
+      + group(T.namesH, names) + group(T.addrH, addrs);
+    res.querySelectorAll('[role="option"]').forEach((li, i) => { li.id = `mk-o${i}`; });
   }
   // Piltaster går gjennom resultatene, Enter åpner den valgte (eller den første).
   q.addEventListener('keydown', (e) => {
@@ -137,8 +158,10 @@ const list = [...places].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
     nearBtn.textContent = T.seeking;
     navigator.geolocation.getCurrentPosition(async (pos) => {
       const n = await nearest(pos.coords.latitude, pos.coords.longitude).catch(() => null);
-      // I Nord-Norge og i fjellet er bosatte steder sjeldne: 60 km.
-      if (n && n.km < 60) location.href = href(L, cities ? `/${n.hit.slug}/fiske` : `/${n.hit.slug}`);
+      // I Nord-Norge og i fjellet er bosatte steder sjeldne: 60 km. Ellers varsel for selve punktet, avrundet til ~100 m
+      // (/punkt/58,460/8,768); i fiskemodus fiskesiden til nærmeste sted.
+      const pp = (x: number) => x.toFixed(3).replace('.', ',');
+      if (n && n.km < 60) location.href = href(L, cities ? `/${n.hit.slug}/fiske` : `/punkt/${pp(pos.coords.latitude)}/${pp(pos.coords.longitude)}`);
       else nearBtn.textContent = n ? T.notNorway : T.loadFail;
     }, () => { nearBtn.textContent = T.geoFail; }, { maximumAge: 600e3, timeout: 10e3 });
   });
@@ -158,6 +181,7 @@ const list = [...places].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
   .mk-x { width: 44px; border: 0; border-radius: calc(11px * var(--sq, 1)); background: rgba(255, 255, 255, 0.08); font-size: 24px; cursor: pointer; }
   .mk-near { margin: 0 12px 8px; height: 40px; border: 1px dashed rgba(255, 255, 255, 0.3); border-radius: calc(11px * var(--sq, 1)); background: transparent; cursor: pointer; font-weight: 600; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mk-list :global(.mk-g) { padding: 12px 12px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
   .mk-list { margin: 0; padding: 0 6px 6px; list-style: none; overflow-y: auto; }
   .mk-list :global(a) { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: calc(10px * var(--sq, 1)); text-decoration: none; }
   .mk-list :global(a:hover), .mk-list :global(a:focus-visible), .mk-list :global(a.mk-sel) { background: rgba(255, 255, 255, 0.08); }

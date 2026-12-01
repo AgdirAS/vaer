@@ -35,6 +35,9 @@ export const t = dict({
   cityTitle: (loc: string) => `Været ${loc} i dag og i morgen · varsel for 10 dager`,
   // Bygdesiden
   srcNote: '· varsel for dette området (~5 km)',
+  // Punktsidene (/sted, /adresse, /punkt): varsel for punktet og høyden der
+  pointNote: (alt: number | null) => `· varsel for dette punktet${alt != null ? `, ${alt} moh.` : ''}`,
+  pointLead: (n: string, what: string, where: string, alt: number | null) => `${n}${what ? ` (${what})` : ''} ligger ${where || 'i Norge'}${alt != null ? `, ${alt} meter over havet` : ''}.`,
   vTitle: (h: string, k: string) => `${h}, ${k} · varsel for 10 dager`,
   vNow: (h: string, temp: string, what: string) => `${h} nå ${temp}${what ? `, ${what}` : ''}.`,
   vTomorrow: (range: string, what: string) => ` I morgen ${range}${what ? `, ${what}` : ''}.`,
@@ -89,6 +92,8 @@ export const t = dict({
   foot: { names: 'Stadnamn og koordinatar', forecast: 'Vêrvarsel', about: 'Om oss', terms: 'Vilkår', privacy: 'Personvern', cookies: 'Informasjonskapslar' },
   cityTitle: (loc: string) => `Vêret ${loc} i dag og i morgon · varsel for 10 dagar`,
   srcNote: '· varsel for dette området (~5 km)',
+  pointNote: (alt: number | null) => `· varsel for dette punktet${alt != null ? `, ${alt} moh.` : ''}`,
+  pointLead: (n: string, what: string, where: string, alt: number | null) => `${n}${what ? ` (${what})` : ''} ligg ${where || 'i Noreg'}${alt != null ? `, ${alt} meter over havet` : ''}.`,
   vTitle: (h: string, k: string) => `${h}, ${k} · varsel for 10 dagar`,
   vNow: (h: string, temp: string, what: string) => `${h} no ${temp}${what ? `, ${what}` : ''}.`,
   vTomorrow: (range: string, what: string) => ` I morgon ${range}${what ? `, ${what}` : ''}.`,

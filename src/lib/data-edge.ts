@@ -1,12 +1,13 @@
-// Værdata i Cloudflare-kanten: /data/<slug>.json, /data/<rutenettcelle>.json (for bygder, src/lib/grid-cells.ts) og /data/summary.json
+// Værdata i Cloudflare-kanten: /data/<slug>.json, /data/<rutenettcelle>.json (for bygder), /data/<punkt>.json (adresser og
+// stedsnavn, med høyde; begge i src/lib/grid-cells.ts) og /data/summary.json
 // (src/pages/data/[name].ts via _worker.js) og for bygdesider som tegnes på forespørsel. Live fra met.no (locationforecast
 // complete). met.no-svaret hurtigbufres i kanten etter dets Expires (~hver time); ferdig JSON lagres lenger og gis frem til Expires
 // ferskt, deretter stale-while-revalidate (src/lib/edge-cache.ts). Slik får met.no høyst én forespørsel per sted i timen per kant,
 // og bare for besøkte steder. Omformingen er felles med scripts/weather.ts (src/lib/metno.ts).
-import { places, type Spot } from '../data/places';
+import { places } from '../data/places';
 import { buildCity, buildSummary, metnoUrl, type MetnoBody } from './metno';
 import type { CityData } from './weather';
-import { cellPlace } from './grid-cells';
+import { cellPlace, pointPlace, type DataSpot } from './grid-cells';
 import { swr } from './edge-cache';
 import { UA, type WaitUntil } from './site';
 
@@ -16,7 +17,7 @@ const MIN_TTL = 300, MAX_TTL = 3600, STALE_MAX = 6 * 3600e3, KEEP = 86400;
 type Got = { data: CityData; exp: number };
 const expOf = (h: string | null) => { const t = h ? Date.parse(h) : NaN; const now = Date.now(); return Math.min(now + MAX_TTL * 1e3, Math.max(now + MIN_TTL * 1e3, Number.isNaN(t) ? 0 : t)); };
 
-async function city(p: Spot): Promise<Got | null> {
+async function city(p: DataSpot): Promise<Got | null> {
   try {
     const r = await fetch(metnoUrl(p), {
       headers: { 'User-Agent': UA, Accept: 'application/json' },
@@ -34,12 +35,12 @@ async function city(p: Spot): Promise<Got | null> {
   }
 }
 
-/** Hva `<name>` (f.eks. `oslo.json`) peker på: et sted, en rutenettcelle, 'summary' eller null (finnes ikke). */
-export function dataTarget(name: string): Spot | 'summary' | null {
+/** Hva `<name>` (f.eks. `oslo.json`) peker på: et sted, en rutenettcelle, et punkt med høyde, 'summary' eller null (finnes ikke). */
+export function dataTarget(name: string): DataSpot | 'summary' | null {
   if (!name.endsWith('.json')) return null;
   const slug = name.slice(0, -5);
   if (slug === 'summary') return 'summary';
-  return places.find((p) => p.slug === slug) ?? cellPlace(slug);
+  return places.find((p) => p.slug === slug) ?? cellPlace(slug) ?? pointPlace(slug);
 }
 
 /** Ferdig JSON (<slug>.json, <rutenettcelle>.json eller summary.json) fra kantens hurtigbuffer eller met.no; null hvis stedet ikke finnes eller met.no ikke er tilgjengelig. */

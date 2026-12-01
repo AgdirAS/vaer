@@ -5,11 +5,13 @@
 // koordinater med høyst 4 desimaler, ikke spør oftere enn Expires, ikke send forespørsler fra
 // hver besøkendes nettleser (vi henter fra Cloudflare-kanten med hurtigbuffer). Data: CC BY 4.0, kreditering på sidene.
 import type { Spot } from '../data/places';
+import type { DataSpot } from './grid-cells';
 import type { CityData, Day, Hour, Summary } from './weather';
 import { dayKey, hourOf } from './sky/time';
 
 export const SOURCE = 'MET Norway, api.met.no (CC BY 4.0)';
-export const metnoUrl = (p: Spot) => `https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${p.lat}&lon=${p.lon}`;
+/** met.no ber om høyst 4 desimaler; `altitude` (hele meter) for punkter, ellers bruker met.no modellens terreng. */
+export const metnoUrl = (p: DataSpot) => `https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${+p.lat.toFixed(4)}&lon=${+p.lon.toFixed(4)}${p.alt != null ? `&altitude=${Math.round(p.alt)}` : ''}`;
 
 type Series = {
   time: string;

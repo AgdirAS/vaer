@@ -1,0 +1,32 @@
+name: Nytt sted eller bilde
+description: Ønske om egen side eller landskapsbilde for et sted
+labels: [sted]
+body:
+  - type: input
+    id: sted
+    attributes:
+      label: Sted
+      placeholder: Lillesand
+    validations:
+      required: true
+  - type: dropdown
+    id: hva
+    attributes:
+      label: Hva ønsker du?
+      options:
+        - Egen side for stedet
+        - Landskapsbilde
+        - Begge deler
+    validations:
+      required: true
+  - type: textarea
+    id: landemerker
+    attributes:
+      label: Kjente landemerker
+      description: Hva kjenner folk igjen? Brukes i beskrivelsen av bildet (se CONTRIBUTING.md).
+  - type: checkboxes
+    id: selv
+    attributes:
+      label: Bidrag
+      options:
+        - label: Jeg vil gjerne lage dette selv og sende en pull request

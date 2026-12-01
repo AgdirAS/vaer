@@ -1,8 +1,31 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["scripts/*.ts", "deploy/pages/_worker.mjs", "src/data/places/*/index.ts"],
-  "project": ["src/**/*.{ts,astro}", "scripts/**/*.ts", "deploy/**/*.mjs"],
+  "entry": [
+    "scripts/*.ts",
+    "deploy/pages/_worker.mjs",
+    "src/data/places/*/index.ts",
+    "tests/*.test.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,astro}",
+    "scripts/**/*.ts",
+    "deploy/**/*.mjs",
+    "tests/**/*.ts"
+  ],
   "ignoreExportsUsedInFile": true,
-  "ignoreDependencies": ["vite"],
-  "include": ["files", "exports", "dependencies", "unlisted", "unresolved", "duplicates"]
+  "ignoreDependencies": [
+    "vite"
+  ],
+  "include": [
+    "files",
+    "exports",
+    "dependencies",
+    "unlisted",
+    "unresolved",
+    "duplicates"
+  ],
+  "ignoreUnresolved": [
+    "./entry.mjs",
+    "./static-pages.mjs"
+  ]
 }

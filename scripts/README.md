@@ -2,7 +2,13 @@
 
 Hjelpeskript for data, kart, bilder og publisering. Kjør dem fra rotmappen. TypeScript-skriptene kjøres med
 [Bun](https://bun.sh) (`bun scripts/<navn>.ts`) og Python-skriptene med Python 3 og [Pillow](https://pypi.org/project/pillow/)
-(`pip install pillow`).
+(`pip install -r scripts/requirements.txt`).
+
+Felles regler for skriptene:
+
+- Filer leses og skrives med `Bun.file` / `Bun.write`; `node:fs` bare for det Bun ikke har (mapper, `rename`, synkrone sjekker).
+- Adressen og User-Agent mot eksterne API-er kommer fra `src/lib/site.ts`, aldri som kopi i skriptet.
+- Data hentes aldri oftere enn kildens vilkår tillater (met.no: `Expires` og `If-Modified-Since`).
 
 Resultatene av de fleste skriptene ligger allerede i repoet. Du trenger dem bare når du skal oppdatere data eller lage nye bilder.
 
@@ -10,7 +16,7 @@ Resultatene av de fleste skriptene ligger allerede i repoet. Du trenger dem bare
 
 | Skript | Hva det gjør |
 |---|---|
-| `data.sh` | Laster ned denne timens værdata fra `vaer.agdir.no/data` til `.data/`, slik at bygget kan bake været inn i HTML. Feiler det, bygges siden uten data. |
+| `data.sh` | `bun run data`: laster ned denne timens værdata fra `vaer.agdir.no/data` til `.data/`, slik at bygget kan bake været inn i HTML. Feiler det, bygges siden uten data. Annen kilde: `DATA_URL=http://localhost:8788/data`. |
 | `og-data.ts` + `og.py` | Lager OG-bilder (forhåndsvisning i sosiale medier) for hver by med været akkurat nå: `bun scripts/og-data.ts \| python3 scripts/og.py` → `public/img/og/`. |
 | `sitemap-urls.sh` | Skriver ut alle adressene i den publiserte sitemapen, én per linje. Brukes før publisering for å finne nye adresser. |
 | `pages.sh` | Etter `bun run build`: setter sammen Cloudflare Pages-pakken i `dist/client` (`_worker.js`, `_routes.json`, `wrangler.toml`). |
@@ -20,7 +26,8 @@ Resultatene av de fleste skriptene ligger allerede i repoet. Du trenger dem bare
 
 | Skript | Hva det gjør |
 |---|---|
-| `weather.ts` | `bun run weather`: henter været fra MET Norway for alle byene til `.data/`, slik at `bun dev` har data. Følger met.no-vilkårene (User-Agent, Expires). |
+| `data.sh` | `bun run data`: det enkleste for de fleste. Henter ferdige data fra `vaer.agdir.no/data`, ingen forespørsler til met.no. |
+| `weather.ts` | `bun run weather`: henter været direkte fra MET Norway for alle stedene til `.data/` (for vedlikeholdere, eller når vaer.agdir.no er nede). Følger met.no-vilkårene (User-Agent, Expires, If-Modified-Since). `--force` ignorerer Expires. Mappen: `WEATHER_OUT=<mappe>/x.json` (standard `.data/`). |
 
 ## Data (kjøres sjelden, for hånd; resultatet sjekkes inn)
 

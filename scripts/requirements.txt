@@ -1,0 +1,2 @@
+# Python-avhengigheter for scripts/*.py (OG-bilder, ikoner, relieff, landskapsbilder). pip install -r scripts/requirements.txt
+pillow==13.0.0

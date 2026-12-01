@@ -18,3 +18,6 @@ export const about: PlaceTexts = {
   nb: 'Sandefjord var i første halvdel av 1900-tallet sentrum for norsk hvalfangst, som Hvalfangstmuseet forteller om. Gokstadskipet, et av de best bevarte vikingskipene, ble funnet like ved byen.',
   nn: 'Sandefjord var i første halvdel av 1900-talet sentrum for norsk kvalfangst, som Hvalfangstmuseet fortel om. Gokstadskipet, eitt av dei best bevarte vikingskipa, vart funne like ved byen.',
 };
+
+export const poster =
+  'the former whaling town of Sandefjord in southern Norway, seen across the harbour: the bronze Whaling Monument with whale and rowing boat by the water, white wooden houses and villas, the old whaling ships at the quay, and low wooded hills and skerries along the fjord';

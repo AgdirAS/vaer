@@ -1,5 +1,5 @@
 ---
-// Det levende landskapet (fullskjerm): alt er i én <canvas> som tegnes av src/lib/landscape.ts — himmel, sol, måne,
+// Det levende landskapet (fullskjerm): alt er i én <canvas> som tegnes av src/lib/landscape/ — himmel, sol, måne,
 // skyer, bybilde (src/data/places/<slug>/<årstid>-day|night.webp; uten det en åssilhuett),
 // nedbør, tåke, gress med dugg og vindfløy. Her velges bare hvilke bilder som er tilgjengelige.
 import { H, W } from '../lib/landscape';
@@ -23,11 +23,11 @@ const hz = placeBySlug(imgSlug)?.horizon ?? 440;
 ---
 <div class="av" data-landscape data-images={JSON.stringify(images)} data-seasons={place?.seasons ? JSON.stringify(place.seasons) : undefined} data-slug={imgSlug} data-hz={hz} aria-hidden="true">
   <canvas class="av-scene" data-a="scene"></canvas>
-  <!-- Tekstene forblir ekte tekst (skarp, markerbar, med sidens fonter); viewBox settes av landscape.ts. -->
+  <!-- Tekstene forblir ekte tekst (skarp, markerbar, med sidens fonter); viewBox settes av src/lib/landscape. -->
   <svg class="av-texts" data-a="texts" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">
     <g data-a="rise" class="av-astro" opacity="0"><text>{T.rise}</text><text data-t y="30" class="av-astro-t"></text></g>
     <g data-a="set" class="av-astro" opacity="0"><text>{T.set}</text><text data-t y="30" class="av-astro-t"></text></g>
-    <!-- Polarnatt / dag i nord: "Mørketid" / "Midnattssol" (landscape.ts), synlig også når de andre tekstene er skjult. -->
+    <!-- Polarnatt / dag i nord: "Mørketid" / "Midnattssol" (src/lib/landscape), synlig også når de andre tekstene er skjult. -->
     <g data-a="polar" class="av-astro av-polar" opacity="0"><text></text></g>
     <g data-a="mtimes" class="av-astro" opacity="0"><text class="av-moon-t"></text></g>
   </svg>

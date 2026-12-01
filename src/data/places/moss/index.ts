@@ -17,3 +17,6 @@ export const about: PlaceTexts = {
   nb: 'Moss ligger på østsiden av Oslofjorden og har fergeforbindelse over fjorden til Horten. I 1814 ble Mossekonvensjonen undertegnet her, avtalen som avsluttet krigen med Sverige.',
   nn: 'Moss ligg på austsida av Oslofjorden og har ferjesamband over fjorden til Horten. I 1814 vart Mossekonvensjonen underteikna her, avtalen som avslutta krigen med Sverige.',
 };
+
+export const poster =
+  'the town of Moss on the Oslofjord, seen from the water: the old wooden houses and brick industrial buildings of Verket, the ferry crossing to Horten, the island of Jeloy with its green fields and manor houses, and gentle forested ridges behind';

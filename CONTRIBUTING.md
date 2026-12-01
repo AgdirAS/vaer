@@ -74,11 +74,13 @@ Et sted som ikke finnes hos Kartverket (fjell, skisenter, nasjonalpark), får ko
 
 ```bash
 bun install
-bun run check                # typer og tekster (nb + nn)
+bun run data                 # timens værdata fra vaer.agdir.no/data til .data/ (uten API-nøkkel)
+bun run verify               # typer og tekster (nb + nn), tester og ubrukt kode
 bun dev                      # http://localhost:4331/lillesand og /nn/lillesand, og forsiden (kartet)
 ```
 
-Klimatabellen (`bun scripts/climate.ts`) og været lokalt (`bun run weather`) er valgfritt; det tar vi ellers.
+Et nytt sted har ikke data på vaer.agdir.no før det er publisert. Vil du se været på det lokalt, kjør `bun run weather`
+(henter direkte fra met.no; kjør det ikke oftere enn nødvendig). Klimatabellen (`bun scripts/climate.ts`) tar vi ellers.
 
 ## Bilde av ditt sted
 
@@ -199,9 +201,15 @@ i tilknytning til tjenesten. Bilder er ikke omfattet av MIT-lisensen for koden (
 
 ## Annen kode
 
-- Kjør `bun run check` før du sender. Det sjekker typene, og at alle tekster finnes på både bokmål og nynorsk.
+- Krav: [Bun](https://bun.sh) 1.4 eller nyere; Python 3 bare for bildeskriptene (`pip install -r scripts/requirements.txt`).
+- Kjør `bun run verify` før du sender. Det er det samme som CI kjører: typene, at alle tekster finnes på både bokmål og
+  nynorsk (`astro check`), testene (`bun test`, mappen `tests/`) og ubrukt kode og avhengigheter (`knip`).
+- Ny logikk (tid, sol og måne, data, adresser) bør ha en test i `tests/`.
+- Språk (`L`) er alltid et påkrevd argument; ingen funksjon faller stille tilbake til bokmål.
+- Adressen (`SITE`, `HOST`) og User-Agent kommer fra `src/lib/site.ts`, Oslo-tid og sol/måne-kryssinger fra `src/lib/sky/time.ts`.
 - All tekst på siden ligger i `src/i18n/*.ts`. Nynorsk skal være ekte nynorsk (ikkje, vêret, i morgon, kjem …).
 - Kommentarer og commit-meldinger skriver vi på norsk (bokmål).
 - Navn i koden (variabler, funksjoner, filer) skriver vi på engelsk, kommentarer på norsk.
 - Værdata hentes alltid via vår egen `/data`, aldri fra nettleseren direkte til met.no eller NIBIO (personvern).
 - Sikkerhetsproblemer skal ikke meldes som issue. Se [SECURITY.md](SECURITY.md).
+- Vi følger [retningslinjene for oppførsel](CODE_OF_CONDUCT.md).

@@ -7,6 +7,7 @@ import type { FishingPlace } from '../lib/fishing-places';
 import { href, langOf } from '../i18n';
 import { t as tf } from '../i18n/fishing';
 import { t as tc } from '../i18n/common';
+import { HOST } from '../lib/site';
 
 interface Props { cv?: FishingPlace; year?: number; grid?: string; qr?: string; today: string; m0?: number }
 const { cv, year, grid = '', qr = '', today, m0 = 1 } = Astro.props;
@@ -24,19 +25,19 @@ const fiskeUrl = cv ? href(L, `/${cv.slug}/fiske`) : '';
     <figure class="zk-qr">
       <p class="zk-logo" aria-hidden="true"><span class="zk-mark"></span>{tc(L).siteName}</p>
       <span class="zk-qrsvg" data-k="qr" set:html={qr} />
-      <figcaption>{K.qr} <b data-k="url">vaer.agdir.no<wbr />{fiskeUrl}</b></figcaption>
+      <figcaption>{K.qr} <b data-k="url">{HOST}<wbr />{fiskeUrl}</b></figcaption>
     </figure>
   </header>
   <p class="zk-screen"><button type="button" class="zk-print" data-print={cv ? `${K.file}-${y}-${cv.slug}` : ''}>{K.print}</button> <a data-k="other" href={cv ? href(L, `/${cv.slug}/fiske/${other}`) : '#'}>{K.other(other)}</a> · <a data-k="today" href={cv ? fiskeUrl : '#'}>{K.today}</a></p>
 
   <p class="zk-screen" hidden={m0 <= 1} data-pastp><button type="button" class="zk-pastbtn" data-past>{K.past} (<span data-k="past">{m0 > 1 ? `${T.months[0]} – ${T.months[m0 - 2]}` : ''}</span>)</button></p>
   <div class="zk-months" data-months data-shell={cv ? undefined : ''} set:html={grid}></div>
-  <p class="zk-foot">vaer.agdir.no · <span data-k="foot">{K.foot(`${y} ${cv?.loc ?? ''}`.trim())}</span></p>
+  <p class="zk-foot">{HOST} · <span data-k="foot">{K.foot(`${y} ${cv?.loc ?? ''}`.trim())}</span></p>
 
 <script>
   import QR from 'qrcode';
   import { pageTitle } from '../i18n/common';
-  import { SITE } from '../lib/site';
+  import { HOST, SITE } from '../lib/site';
   import { cities } from '../data/places';
   import { fishCalendarHtml, firstMonth } from '../lib/fish-calendar';
   import { hourly, type CityData } from '../lib/weather';
@@ -60,7 +61,7 @@ const fiskeUrl = cv ? href(L, `/${cv.slug}/fiske`) : '';
       const fiskeUrl = href(L, `/${slug}/fiske`);
       document.title = pageTitle(L, `${K.title} ${year} · ${h.n}`);
       set('year', String(year)); set('name', h.n); set('foot', K.foot(`${year} · ${h.n}`));
-      set('url', `vaer.agdir.no<wbr>${fiskeUrl}`, true);
+      set('url', `${HOST}<wbr>${fiskeUrl}`, true);
       const oa = document.querySelector<HTMLAnchorElement>('[data-k="other"]')!; oa.href = `${href(L, '/fiske/kalender')}?sted=${encodeURIComponent(slug)}&ar=${other}`; oa.textContent = K.other(other);
       document.querySelector<HTMLAnchorElement>('[data-k="today"]')!.href = fiskeUrl;
       document.querySelector<HTMLElement>('[data-print]')!.dataset.print = `${K.file}-${year}-${slug}`;

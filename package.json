@@ -1,28 +1,40 @@
 {
   "name": "agdir-vaer",
+  "description": "Været fra Agdir: norsk vær som levende landskap (vaer.agdir.no)",
   "type": "module",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "private": true,
+  "license": "MIT",
+  "homepage": "https://vaer.agdir.no",
+  "repository": { "type": "git", "url": "git+https://github.com/AgdirAS/vaer.git" },
+  "bugs": { "url": "https://github.com/AgdirAS/vaer/issues" },
+  "packageManager": "bun@1.4.5",
+  "engines": { "bun": ">=1.4" },
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "test": "bun test",
+    "lint": "knip",
+    "verify": "bun run check && bun test && knip",
+    "data": "bash scripts/data.sh",
     "weather": "WEATHER_OUT=.data/oslo.json bun scripts/weather.ts",
     "deploy": "bash scripts/data.sh && bun run build && bash scripts/pages.sh && cd dist && wrangler pages deploy --project-name=${PAGES_PROJECT:-agdir-vaer} --branch=main --commit-dirty=true"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.9",
-    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
-    "@fontsource-variable/figtree": "^5.3.0",
-    "astro": "^7.4.13",
+    "@fontsource-variable/bricolage-grotesque": "5.3.0",
+    "@fontsource-variable/figtree": "5.3.0",
+    "astro": "7.4.13",
     "qrcode": "1.5.4"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
-    "@types/bun": "^1.4.4",
+    "@astrojs/check": "0.9.12",
+    "@types/bun": "1.4.5",
     "@types/qrcode": "1.5.5",
-    "typescript": "6",
+    "knip": "5.88.1",
+    "typescript": "6.0.3",
     "wrangler": "4.164.0"
   }
 }

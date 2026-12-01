@@ -8,3 +8,4 @@ public/data/
 design/src/
 .wrangler/
 .todo/
+.claude/settings.local.json

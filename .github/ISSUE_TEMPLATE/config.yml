@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sikkerhetsproblem
+    url: https://github.com/AgdirAS/vaer/security/advisories/new
+    about: Meld sårbarheter privat, ikke som issue (se SECURITY.md).
+  - name: Spørsmål om tjenesten eller personvern
+    url: https://vaer.agdir.no/om-oss
+    about: Kontakt Agdir på hei@agdir.no.

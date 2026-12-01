@@ -15,6 +15,8 @@ from agdir_mark import mark  # noqa: E402
 
 W, H = 1200, 630
 OUT = os.environ.get('OG_OUT', 'public/img/og')
+# Adressen som står på bildene (SITE som i deploy.yml; standard vaer.agdir.no).
+HOST = os.environ.get('SITE', 'https://vaer.agdir.no').removeprefix('https://')
 FONT = os.path.join(os.path.dirname(__file__), 'fonts', 'BricolageGrotesque.ttf')
 os.makedirs(OUT, exist_ok=True)
 
@@ -188,14 +190,14 @@ for it in items:
     if it.get('fish'):
         fb = bg.copy()
         if it.get('best'):
-            fish_card(fb, 'Fiskekalender', it['fish'], 'vaer.agdir.no/fiske', 'best i dag: ' + ', '.join(it['best']), it.get('qrFish'))
+            fish_card(fb, 'Fiskekalender', it['fish'], f'{HOST}/fiske', 'best i dag: ' + ', '.join(it['best']), it.get('qrFish'))
             fb.convert('RGB').save(f"{OUT}/fishing.jpg", quality=84, optimize=True, progressive=True)
             continue
-        fish_card(fb, f"Fiske: {it['name']}", it['fish'], f"vaer.agdir.no/{it['slug']}/fiske", None, it.get('qrFish'))
+        fish_card(fb, f"Fiske: {it['name']}", it['fish'], f"{HOST}/{it['slug']}/fiske", None, it.get('qrFish'))
         fb.convert('RGB').save(f"{OUT}/{it['slug']}-fishing.jpg", quality=84, optimize=True, progressive=True)
     line = ' · '.join(x for x in (it.get('temp'), it.get('what')) if x)
     if it.get('name'):
-        text(bg, it['name'], line, f"vaer.agdir.no/{it['slug']}")
+        text(bg, it['name'], line, f"{HOST}/{it['slug']}")
         qr_code(bg, it.get('qr'))
     bg.convert('RGB').save(f"{OUT}/{it['slug']}.jpg", quality=84, optimize=True, progressive=True)
 # Uten data: reservebildet for fiskesidene er samme landskap uten tekst (ellers ville FB stått uten bilde).
@@ -212,6 +214,6 @@ if site:
     bg = sky((74, 132, 186), (196, 216, 228)).convert('RGBA')
     layer = land(site)
     bg.alpha_composite(layer, (0, H - layer.height))
-    text(bg, 'Været i Norge', 'som et levende landskap', 'vaer.agdir.no')
+    text(bg, 'Været i Norge', 'som et levende landskap', HOST)
     bg.convert('RGB').save(os.path.join(os.path.dirname(OUT.rstrip('/')), 'og.jpg'), quality=84, optimize=True, progressive=True)
 print(f'og: {len(items)}', file=sys.stderr)

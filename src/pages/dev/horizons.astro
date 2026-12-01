@@ -2,7 +2,7 @@
 // Horisonteditor (bare lokalt, `bun dev`): http://localhost:4331/dev/horizons
 // Alle bybilder i rutenett; klikk åpner bildet med to solbuer (sommer- og vintersolverv; stiplet også
 // vårjevndøgn). Buen (eller horisontlinjen) dras opp/ned: slik settes horisonten i bildet. Lagres umiddelbart i
-// stedsfilen som `horizon: y` (src/data/places/<slug>/index.ts; y = horisont i bildepiksler 0..1024 fra toppen; standard 440, som i landscape.ts).
+// stedsfilen som `horizon: y` (src/data/places/<slug>/index.ts; y = horisont i bildepiksler 0..1024 fra toppen; standard 440, som i src/lib/landscape/frame.ts).
 // Lagring via Vite-mellomvare i astro.config.mjs (/__horizons); scripts/pages.sh sletter /dev fra publiseringen.
 import { places } from '../../data/places';
 import { imagesOf } from '../../data/place-images';
@@ -89,7 +89,7 @@ const items = places
   <script>
     import { sunPosition } from '../../lib/sky/astro';
 
-    // Samme konstanter som i src/lib/landscape.ts (bildet tegnes med forskyvning IMG_Y; sola: x etter asimut, y = horisont − 400·sin(høyde)).
+    // Samme konstanter som i src/lib/landscape/frame.ts (bildet tegnes med forskyvning IMG_Y; sola: x etter asimut, y = horisont − 400·sin(høyde)).
     const W = 1536, H = 1024, IMG_Y = 170, FOV = 150, CENTER = 180, DEF = 440;
     type Item = { slug: string; name: string; lat: number; lon: number; seasons: string[]; imgs: { season: string; day: string; night?: string; day960?: string }[] };
     const url = (it: Item, season: string, night: boolean, small = false) => { const x = it.imgs.find((i) => i.season === season)!; return (night ? x.night : small ? x.day960 : undefined) ?? x.day; };

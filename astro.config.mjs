@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
+import { SITE } from './src/lib/site.ts';
 
 // Kun `bun dev`: horisontredigereren (/dev/horizons) leser og skriver `horizon: N` i stedsfilen
 // (src/data/places/<slug>/index.ts) via dette mellomleddet (GET/POST /__horizons).
@@ -41,7 +42,7 @@ const horizonsSave = {
 // Statisk bygg (byer, fylker, sol, fiske m.m., på begge språk); bygdesider (/<sted>, /<sted>/fiske, /nn/…) rendres ved behov
 // av src/pages/[...locality].astro i Cloudflare Pages _worker.js (deploy/pages/_worker.mjs, scripts/pages.sh), med hurtigbuffer i kanten.
 export default defineConfig({
-  site: 'https://vaer.agdir.no',
+  site: SITE,
   output: 'static',
   adapter: cloudflare({ prerenderEnvironment: 'node', imageService: 'passthrough' }),
   trailingSlash: 'never',

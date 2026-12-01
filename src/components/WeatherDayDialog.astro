@@ -1,0 +1,64 @@
+---
+// "Hele dagen": vindu med den valgte dagens timer og en dagsgraf (fylles av src/lib/weather-page/day-dialog.ts).
+import { langOf } from '../i18n';
+import { ui } from '../i18n/weather';
+
+const T = ui(langOf(Astro.url));
+---
+<dialog class="lk-dd" data-dd aria-labelledby="lk-dd-h">
+  <form method="dialog" class="lk-dd-in">
+    <div class="lk-dd-head">
+      <div><h2 id="lk-dd-h" data-dd-h></h2><p data-dd-sub></p></div>
+      <div class="lk-dd-nav">
+        <button type="button" class="lk-dd-x" data-dd-prev aria-label={T.prevDay}>‹</button>
+        <button type="button" class="lk-dd-x" data-dd-next aria-label={T.nextDay}>›</button>
+        <button type="submit" class="lk-dd-x" aria-label={T.close}>×</button>
+      </div>
+    </div>
+    <div class="lk-dd-chart" data-dd-chart></div>
+    <ol class="lk-dd-list" data-dd-list></ol>
+  </form>
+</dialog>
+
+<style>
+  /* Hele-dagen-vinduet. */
+  .lk-dd { width: min(560px, calc(100vw - 24px)); max-height: min(720px, calc(100svh - 32px)); padding: 0; border: 1px solid var(--glass-line); border-radius: calc(18px * var(--sq, 1)); background: rgba(10, 24, 30, 0.94); color: var(--ink); backdrop-filter: blur(14px); text-shadow: none; }
+  .lk-dd::backdrop { background: rgba(3, 10, 14, 0.5); }
+  .lk-dd[open] { animation: lk-rise 200ms var(--ease-out); }
+  .lk-dd-in { display: flex; flex-direction: column; max-height: inherit; }
+  .lk-dd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 10px; border-bottom: 1px solid var(--glass-line); }
+  .lk-dd-head h2 { margin: 0; font-family: var(--f-head); font-size: 20px; font-weight: 700; }
+  .lk-dd-head p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+  .lk-dd-nav { flex: none; display: flex; gap: 6px; }
+  .lk-dd-x:disabled { opacity: 0.3; cursor: default; }
+  .lk-dd-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: calc(11px * var(--sq, 1)); background: rgba(255, 255, 255, 0.08); color: inherit; font-size: 24px; cursor: pointer; }
+  .lk-dd-chart { flex: none; padding: 10px 12px 6px; border-bottom: 1px solid var(--glass-line); }
+  .lk-dd-chart svg { display: block; max-width: 100%; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .lk-dd-chart :global(.gr) { stroke: rgba(255, 255, 255, 0.1); stroke-width: 1; }
+  .lk-dd-chart :global(.ax) { fill: rgba(255, 255, 255, 0.55); font-size: 11px; }
+  .lk-dd-chart :global(.at) { fill: #F2BE5E; }
+  .lk-dd-chart :global(.aw) { fill: #9FE3CF; }
+  .lk-dd-chart :global(.pr) { fill: #4FA3FF; opacity: 0.8; }
+  .lk-dd-chart :global(.lt) { fill: none; stroke: #F2BE5E; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .lk-dd-chart :global(.lw) { fill: none; stroke: #9FE3CF; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 5 4; }
+  .lk-dd-chart :global(.cur) { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; stroke-dasharray: 2 3; }
+  .lk-dd-chart :global(.lk-dd-leg) { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  .lk-dd-chart :global(.lk-dd-leg span::before) { content: ''; display: inline-block; width: 14px; margin-right: 6px; vertical-align: middle; }
+  .lk-dd-chart :global(.g-t::before) { height: 3px; border-radius: 2px; background: #F2BE5E; }
+  .lk-dd-chart :global(.g-w::before) { height: 0; border-top: 2px dashed #9FE3CF; }
+  .lk-dd-chart :global(.g-p::before) { width: 8px !important; height: 10px; border-radius: 1.5px; background: #4FA3FF; }
+  .lk-dd-list { margin: 0; padding: 6px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+  .lk-dd-list :global(.lk-dd-row) { display: grid; grid-template-columns: 6.3em 26px minmax(0, 1fr) 3em 4.2em 4.6em; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: calc(10px * var(--sq, 1)); background: transparent; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .lk-dd-list :global(.lk-dd-row:hover), .lk-dd-list :global(.lk-dd-row:focus-visible) { background: rgba(255, 255, 255, 0.08); outline: none; }
+  .lk-dd-list :global(.lk-dd-row[aria-current]) { background: rgba(242, 190, 94, 0.22); box-shadow: inset 0 0 0 1px rgba(242, 190, 94, 0.55); }
+  .lk-dd-list :global(.lk-dd-t) { font-weight: 600; white-space: nowrap; }
+  .lk-dd-list :global(.lk-dd-w) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .lk-dd-list :global(b) { font-family: var(--f-head); font-size: 16px; text-align: right; }
+  .lk-dd-list :global(.lk-dd-p) { color: #9FD0FF; text-align: right; white-space: nowrap; }
+  .lk-dd-list :global(.lk-dd-v) { color: var(--muted); text-align: right; white-space: nowrap; }
+  @keyframes lk-rise { from { opacity: 0; transform: translateY(6px); } }
+  @media (max-width: 760px) {
+    .lk-dd-list :global(.lk-dd-row) { grid-template-columns: 6.2em 26px 3em minmax(0, 1fr) 4.4em; gap: 8px; font-size: 13.5px; }
+    .lk-dd-list :global(.lk-dd-w) { display: none; }
+  }
+</style>

@@ -4,7 +4,7 @@
 // kveite-for-fritidsfiskarar, hummar/*, generelle-reglar, Sal-og-utfoersel, fiske-i-oslofjorden/regler-for-fiske-i-oslofjorden),
 // Toll (toll.no/no/varer/fisk/kvote: utførselskvote), Miljødirektoratet (fiskeravgift, allemannsrett fiske).
 // Felt (`closedSeasons` = fredningstid: da er fangst/fiske forbudt).
-// TODO(no): hvis Fiskeridirektoratet endrer reglene (vanligvis fra 1. januar), kontroller minstemål og fredningstider.
+// MERK: hvis Fiskeridirektoratet endrer reglene (vanligvis fra 1. januar), kontroller minstemål og fredningstider.
 import type { Lang } from '../i18n';
 import { md as mdL } from '../i18n/fishing';
 

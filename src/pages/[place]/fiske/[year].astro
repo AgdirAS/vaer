@@ -12,6 +12,7 @@ import { firstMonth, fishCalendarHtml } from '../../../lib/fish-calendar';
 import { pageLd, placeLd, websiteLd } from '../../../lib/seo';
 import { fishingPlaces, type FishingPlace } from '../../../lib/fishing-places';
 import { href, langOf } from '../../../i18n';
+import { SITE } from '../../../lib/site';
 import { todayOslo, t as tf } from '../../../i18n/fishing';
 
 export function getStaticPaths() {
@@ -23,7 +24,7 @@ const { cv, year } = Astro.props;
 const L = langOf(Astro.url), K = tf(L).kal;
 const { lat, lon } = cv;
 const today = todayOslo();
-const url = `https://vaer.agdir.no${href(L, `/${cv.slug}/fiske`)}`;
+const url = `${SITE}${href(L, `/${cv.slug}/fiske`)}`;
 const qr = await QR.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } });
 // For byer er rutenettet allerede HTML; for bygder tegner nettleseren det (vær fra nærmeste bys data).
 const data = cityData(cv.slug);

@@ -1,0 +1,33 @@
+name: Feil
+description: Noe virker ikke som det skal på vaer.agdir.no
+labels: [feil]
+body:
+  - type: input
+    id: adresse
+    attributes:
+      label: Adresse
+      description: Siden der feilen oppstår.
+      placeholder: https://vaer.agdir.no/oslo
+    validations:
+      required: true
+  - type: textarea
+    id: hva
+    attributes:
+      label: Hva skjer, og hva forventet du?
+    validations:
+      required: true
+  - type: textarea
+    id: steg
+    attributes:
+      label: Slik får du det til
+      placeholder: "1. Åpne …\n2. Dra glidebryteren til …"
+  - type: input
+    id: nettleser
+    attributes:
+      label: Nettleser og enhet
+      placeholder: Safari, iPhone 15
+  - type: textarea
+    id: bilde
+    attributes:
+      label: Skjermbilde
+      description: Dra et bilde hit.

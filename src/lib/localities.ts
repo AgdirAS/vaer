@@ -1,5 +1,6 @@
 // Alle bosatte steder (src/data/localities.json fra scripts/localities.ts, Kartverket-data): navn, "i/på X",
-// kommune / fylke, naboer og nærmeste by med egne værdata. Bare for bygg.
+// kommune / fylke, naboer og nærmeste by med egne værdata. Brukes ved bygg og i workeren (bygdesider på forespørsel),
+// ikke i nettleseren (filen er stor; nettleseren bruker /steder.json).
 import data from '../data/localities.json';
 import { cities, places, type Place } from '../data/places';
 import type { Lang } from '../i18n';

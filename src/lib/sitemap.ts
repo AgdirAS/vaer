@@ -9,7 +9,8 @@ import { href, LANGS } from '../i18n';
 // Øvrige Kartverket-byer (t: 'by'): sol og fiske i sitemap (byer søkes etter), tettsteder fiske nei.
 const byer = () => pageLocalities.filter((v) => v.t === 'by' && !places.some((p) => p.slug === v.slug));
 
-/** Felles sider (ikke per sted), på begge språk. scripts/pages.sh bruker listen til _routes.json. */
+/** Felles sider (ikke per sted), på begge språk. scripts/pages.sh bruker listen til _routes.json.
+ * @public */
 export const SHARED_PAGES = ['/', '/sol', '/maane', '/fiske', '/klima', '/steder', '/om-oss', '/vilkar', '/personvern', '/informasjonskapsler'] as const;
 
 export const GROUPS = {

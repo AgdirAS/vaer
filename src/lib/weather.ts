@@ -106,8 +106,7 @@ export function temp(t: number | null | undefined, deg = '°'): string {
 // Desimalkomma (nb og nn formaterer likt).
 export const num = (n: number, digits = 1) => n.toLocaleString('nb-NO', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 
-/** Vindretning (hvor den blåser fra) i ord: "sørvestlig" / "sørvestleg". */
-export const windDir = (deg: number, L: Lang) => lx(L).dirs[Math.round(deg / 45) % 8]!;
+/** Vindretning (hvor den blåser fra), kort: "SV". */
 export const windDirShort = (deg: number, L: Lang) => lx(L).dirsShort[Math.round(deg / 45) % 8]!;
 
 /** Vindstyrke i ord, omtrent etter Beaufort-skalaen (m/s): stille, svak vind, bris, frisk bris, kuling, storm. */

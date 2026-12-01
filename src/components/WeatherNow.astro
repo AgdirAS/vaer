@@ -1,0 +1,237 @@
+---
+// Midtdelen av værsiden: dato, overskrift med stedsvalg, været nå, merker (nedbør, varsler) og knappene
+// "Hva ta på" og "Fiske" (skriptet flytter dem opp i toppen). Siden bygges hver time med dagens data
+// (src/lib/weather-text.ts), så nå-blokken er allerede HTML; src/lib/weather-page/ tegner den på nytt.
+import { type Spot } from '../data/places';
+import { hourOf, icon, temp, type CityData } from '../lib/weather';
+import { nowOf } from '../lib/weather-text';
+import { href, langOf } from '../i18n';
+import { ui } from '../i18n/weather';
+
+interface Props { place: Spot; data?: CityData | null }
+const { place, data } = Astro.props;
+const L = langOf(Astro.url), T = ui(L);
+const n = data ? nowOf(data, new Date(), L) : null;
+const eveSsr = hourOf(new Date()) >= 20;
+const changeL = T.change(place.loc || place.name);
+---
+<section class="lk-now">
+  {/* Stedsnavnet i overskriften er selve stedsvalget, så det trenger ikke skrives to ganger. */}
+  {/* Overskrift og knapper ved siden av: leses som "Vær i Bergen · Hva ta på · Fiske". Fiske-vinduet har lenke til fiskesiden. */}
+  <p class="lk-date" data-date></p>
+  <div class="lk-hrow">
+    <h1>{place.loc
+    ? <><span class="lk-h-pre">{T.weather}</span> <button type="button" class="lk-h-city" data-open-search aria-haspopup="dialog" aria-label={changeL}>{place.loc}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="mk-hint mk-hint-go" aria-hidden="true">{T.searchHint}</span></button></>
+    : <><button type="button" class="lk-h-city" data-open-search aria-haspopup="dialog" aria-label={changeL}>{place.name}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="mk-hint mk-hint-go" aria-hidden="true">{T.searchHint}</span></button><span class="lk-h-pre">{T.weatherSuffix}</span></>}</h1>
+  </div>
+  <div class="lk-big" data-now hidden={!n}>
+    <span class="lk-ico" data-ico set:html={n ? icon(n.hour.symbol, 64) : ''}></span>
+    <span class="lk-temp" data-temp>{n && temp(n.hour.temp)}</span>
+    <div class="lk-desc">
+      <p class="lk-what" data-what>{n?.what}</p>
+      <div class="lk-feel"><span data-feel>{n?.feel}</span><details class="lk-fi"><summary aria-label={T.feelsQ}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.4 9.6a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1.1-1.3 1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1" fill="currentColor"/></svg></summary><div class="lk-fipop"><p class="lk-fipop-h">{T.feelsH}</p><p>{T.feelsP1}</p><p>{T.feelsP2}</p></div></details></div>
+      <p data-today hidden>{eveSsr && n?.tomorrow ? `${T.tomorrow} ${temp(n.tomorrow.min)} … ${temp(n.tomorrow.max)}` : n?.today && `${T.today} ${temp(n.today.min)} … ${temp(n.today.max)}`}</p>
+    </div>
+  </div>
+  {/* Merker under været nå: nærmeste timer med nedbør ("Regnet gir seg ca. kl. 10:00") og varsler. */}
+  <div class="lk-chips">
+    <span class="lk-cast" hidden><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span data-cast></span></span>
+    <ul class="lk-warn" data-warn hidden></ul>
+  </div>
+  {/* Indikatorer som merker: ikon, navn, verdi og forklaring. Dag og måne ligger i toppen. */}
+  <p class="lk-msg" data-msg hidden={!!n}>{T.loading}</p>
+  <details class="lk-wb" data-wear data-wait>
+    <summary>
+      <svg class="lk-wb-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 3.5 4 6 2.5 10.5l3 1.2V20.5h13v-8.8l3-1.2L20 6l-5-2.5a3 3 0 0 1-6 0Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span class="vaer-wear-h">{T.wear}</span>
+      <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span class="vaer-wear-sum" data-wear-sum></span>
+    </summary>
+    <div class="vaer-wear-pop">
+      <p><b>{T.walk}</b> <span data-wear-walk></span></p>
+      <p><b>{T.sport}</b> <span data-wear-sport></span></p>
+    </div>
+  </details>
+  <details class="vaer-wear lk-fishp glass" data-fishp open>
+    <summary>
+      <span class="lk-fp-ico"><svg viewBox="0 0 24 14" width="26" height="15" aria-hidden="true"><path d="M2 7c3.5-4.5 9-6 14-3l5-3v12l-5-3c-5 3-10.5 1.5-14-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="6.3" r="1.1" fill="currentColor"/></svg></span>
+      <span class="vaer-wear-h"><span class="lk-fp-l">{T.fishL}</span><span class="lk-fp-s">{T.fishS}</span></span>
+      <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span class="vaer-wear-sum" data-fish-sum></span>
+    </summary>
+    <div class="vaer-wear-pop">
+      <p class="lk-fish-score"><span class="lk-fz" data-fish-ico></span> <span data-fish-word></span></p>
+      <p><b>{T.fishWhen}</b> <span data-fish-per></span></p>
+      <details class="lk-fish-why"><summary>{T.fishWhy}</summary><p data-fish-why></p></details>
+      <p class="lk-fish-more"><a href={href(L, `/${place.slug}/fiske`)}>{T.fishMore(place.loc || T.inName(place.name))}</a></p>
+    </div>
+  </details>
+</section>
+
+<style>
+  /* By i overskriften: samme skrifttype, pil og prikket understrek viser at den kan byttes. */
+  /* Stedsvalg i overskriften: ser ut som en meny (lett ramme, avstand, pil), åpner Search.astro-dialogen. */
+  .lk-h-city { position: relative; display: inline-flex; align-items: center; text-align: left; gap: 0.16em; margin: 0 0 0 -0.04em; padding: 0.02em 0.2em 0.06em 0.26em; border: 1px solid rgba(255, 255, 255, 0.24); border-radius: calc(0.2em * var(--sq, 1)); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; letter-spacing: inherit; line-height: 1.02; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+  .lk-h-city svg { width: 0.34em; height: 0.24em; flex: none; opacity: 0.85; transition: transform 200ms var(--ease-out), opacity 160ms ease; }
+  @media (hover: hover) { .lk-h-city:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.45); } .lk-h-city:hover svg { opacity: 1; transform: translateY(0.05em); } }
+  .lk-h-city:focus-visible { outline: 2px solid #FFE7A8; outline-offset: 4px; border-radius: 6px; }
+
+  /* Logoen er en del av overskriften: avstand øverst, mellom logoen og "Vær …" — liten. */
+  /* Midtdelen (dato, overskrift, temperatur) sentrert mellom glidebryterpanelet øverst og indikatorene nederst. */
+  .lk-now { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; margin-top: 0; }
+  .lk-hrow, .lk-big, .lk-chips { justify-content: center; }
+  .lk-desc { text-align: left; }
+  .lk-now > :not(.vaer-wear) { grid-column: 1; }
+  .vaer-wear { grid-column: 2; grid-row: 1 / span 6; padding: 14px 16px 16px; border-radius: calc(16px * var(--sq, 1)); text-shadow: none; }
+  /* Kan utvides; på telefon lukket fra start (tilstanden lagres ikke). Lukket viser første del av turforslagssetningen. */
+  .vaer-wear summary { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; list-style: none; cursor: pointer; }
+  .vaer-wear summary::-webkit-details-marker { display: none; }
+  .vaer-wear-h { font-family: var(--f-head); font-weight: 700; font-size: 17px; }
+  .vaer-wear summary svg { opacity: 0.7; transition: transform 200ms var(--ease-out); }
+  .vaer-wear[open] summary svg { transform: rotate(180deg); }
+  .vaer-wear-sum { grid-column: 1 / -1; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vaer-wear[open] .vaer-wear-sum { display: none; }
+  .vaer-wear p:first-of-type { padding-top: 8px; }
+  /* Åpning og lukking med høydeovergang (i nettlesere med ::details-content og interpolate-size; ellers umiddelbart). */
+  .vaer-wear { interpolate-size: allow-keywords; }
+  .vaer-wear::details-content { block-size: 0; overflow: hidden; opacity: 0; transition: block-size 320ms var(--ease-out), opacity 240ms ease, content-visibility 320ms allow-discrete; }
+  .vaer-wear[open]::details-content { block-size: auto; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .vaer-wear::details-content { transition: none; } }
+  .vaer-wear p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+  .vaer-wear p + p { margin-top: 8px; }
+  .vaer-wear b { display: block; margin-bottom: 1px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); opacity: 0.85; }
+  .lk-now h1 { margin: 0; font-family: var(--f-head); font-weight: 700; font-size: clamp(34px, 5.2vw, 72px); line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
+  .lk-h-pre { font-weight: 500; opacity: 0.85; }
+  .lk-date { margin: 0 0 2px; font-size: 18px; font-weight: 500; letter-spacing: 0.01em; opacity: 0.8; font-variant-numeric: tabular-nums; }
+  .lk-date:empty { display: none; }
+  .lk-big { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; }
+  .lk-ico { display: flex; }
+  .lk-desc .lk-cast { color: #BFE6FF; font-weight: 600; }
+  .lk-hrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  /* Søketipset ved byen blir over knappene. */
+  .lk-hrow h1 { position: relative; z-index: 9; }
+  /* Vinduer fra overskriftsknappene åpnes nedover. */
+  :global(.lk-hacts) .vaer-wear { position: static; }
+  :global(.lk-hacts) .vaer-wear-pop { top: calc(100% + 8px) !important; bottom: auto !important; left: 0 !important; right: auto !important; transform: translateY(-8px); }
+  :global(.lk-hacts) .vaer-wear[open] .vaer-wear-pop { transform: none; }
+  @starting-style { :global(.lk-hacts) .vaer-wear[open] .vaer-wear-pop { transform: translateY(-8px); } }
+  :global(.lk-hacts) .vaer-wear > summary > svg:last-of-type { transform: none !important; }
+  :global(.lk-hacts) .vaer-wear[open] > summary > svg:last-of-type { transform: rotate(180deg) !important; }
+  /* Pil nedover på begge knappene, oppover når åpen. */
+  :global(.lk-hacts) .lk-wb > summary > svg:last-of-type { transform: none !important; }
+  :global(.lk-hacts) .lk-wb[open] > summary > svg:last-of-type { transform: rotate(180deg) !important; }
+  .lk-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+  .lk-chips:not(:has(> :not([hidden]))) { display: none; }
+  .lk-cast { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border: 1px solid rgba(159, 208, 255, 0.45); border-radius: calc(10px * var(--sq, 1)); background: rgba(70, 140, 220, 0.28); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); color: #DCEEFF; font-size: 13.5px; font-weight: 600; text-shadow: none; }
+  .lk-cast[hidden] { display: none; }
+  .lk-warn { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; text-shadow: none; }
+  .lk-warn :global(li) { display: contents; }
+  .lk-warn :global(.lk-w) { display: inline-flex; border: 0; cursor: pointer; font: inherit; text-align: left; align-items: baseline; gap: 6px; padding: 5px 10px 5px 8px; border-radius: calc(10px * var(--sq, 1)); font-size: 13.5px; line-height: 1.3; color: #1B1405; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .lk-warn :global(.lk-w b) { font-weight: 700; }
+  .lk-warn :global(.lk-w-txt) { display: none; }
+  .lk-warn :global(.lk-w.open .lk-w-txt) { display: inline; }
+  .lk-warn :global(.lk-w1) { background: rgba(255, 214, 92, 0.92); }
+  .lk-warn :global(.lk-w2) { background: rgba(255, 146, 56, 0.95); }
+  .lk-warn :global(.lk-w)::before { content: '!'; display: inline-grid; place-items: center; align-self: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(27, 20, 5, 0.85); color: #FFE7A8; font-size: 11px; font-weight: 800; }
+  .lk-temp { text-shadow: 0 0 34px var(--tg, rgba(5, 14, 20, 0.5)), 0 0 12px var(--tg, rgba(5, 14, 20, 0.5)); font-family: var(--f-head); font-weight: 700; font-size: clamp(68px, 9vw, 128px); line-height: 0.9; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+  .lk-desc p { margin: 0; color: var(--muted); font-size: 16px; }
+  .lk-desc .lk-feel { display: flex; align-items: center; gap: 8px; margin: 2px 0; font-size: 26px; line-height: 1.15; color: rgba(255, 255, 255, 0.92); font-weight: 500; }
+  .lk-fi { position: relative; display: inline-flex; }
+  .lk-fi > summary { list-style: none; cursor: pointer; display: grid; place-items: center; color: rgba(255, 255, 255, 0.7); text-shadow: none; transition: color 160ms ease; }
+  .lk-fi > summary::-webkit-details-marker { display: none; }
+  @media (hover: hover) { .lk-fi > summary:hover { color: #fff; } }
+  .lk-fi[open] > summary { color: #fff; }
+  .lk-fipop { position: absolute; z-index: 30; top: calc(100% + 10px); left: 0; width: min(290px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid var(--glass-line); border-radius: 14px; background: #0f1f25; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); text-shadow: none; transform-origin: top left; }
+  .lk-fi[open] > .lk-fipop { animation: lk-fi-in 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes lk-fi-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .lk-fi[open] > .lk-fipop { animation: none; } }
+  .lk-desc .lk-fipop p { font-size: 14px; line-height: 1.45; margin: 0 0 6px; color: var(--muted); }
+  .lk-desc .lk-fipop .lk-fipop-h { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+  .lk-desc .lk-what { color: var(--ink); font-family: var(--f-head); font-weight: 600; font-size: 22px; }
+  .lk-what::first-letter { text-transform: uppercase; }
+  .lk-msg { color: var(--muted); }
+  /* Plass reservert mens dataene lastes (uten `hidden`), slik at siden ikke hopper (CLS). */
+  [data-wait] { visibility: hidden; }
+  /* Fiskemodus (fiskerkalender): knapp øverst, panelet "Hva ta på" på plass, fisk i dagene, perioder på sporet. */
+  /* "Hva ta på"-knapp med oppsprettsvindu (glass med uskarphet); på datamaskin vinduet nedover, på telefon oppover. */
+  .lk-wb { position: relative; z-index: 8; text-shadow: none; }
+  .lk-wb > summary { list-style: none; display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px 0 11px; border: 1px solid var(--glass-line); border-radius: calc(11px * var(--sq, 1)); background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none; }
+  .lk-wb > summary::-webkit-details-marker { display: none; }
+  @media (hover: hover) { .lk-wb > summary:hover { background: rgba(20, 40, 50, 0.7); } }
+  .lk-wb[open] > summary { background: rgba(255, 255, 255, 0.16); }
+  .lk-wb .vaer-wear-h { font-family: inherit; font-size: 15px; font-weight: 600; }
+  .lk-wb .vaer-wear-sum { display: none; }
+  .lk-wb > summary > svg:last-of-type { opacity: 0.7; transition: transform 200ms var(--ease-out); }
+  .lk-wb[open] > summary > svg:last-of-type { transform: rotate(180deg); }
+  .lk-wb::details-content { transition: content-visibility 320ms allow-discrete; }
+  .lk-wb .vaer-wear-pop { position: absolute; right: 0; top: calc(100% + 8px); width: min(340px, calc(100vw - 2 * var(--pad))); padding: 14px 16px 16px; border: 1px solid var(--glass-line); border-radius: calc(16px * var(--sq, 1)); background: var(--pop-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); opacity: 0; transform: translateY(-8px); transition: opacity 220ms ease, transform 320ms var(--ease-out); }
+  .lk-wb[open] .vaer-wear-pop { opacity: 1; transform: none; }
+  @starting-style { .lk-wb[open] .vaer-wear-pop { opacity: 0; transform: translateY(-8px); } }
+  .lk-wb p { margin: 0; font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, 0.86); text-wrap: pretty; }
+  .lk-wb p + p { margin-top: 10px; }
+  .lk-wb b { display: block; margin-bottom: 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); opacity: 0.85; }
+  @media (prefers-reduced-motion: reduce) { .lk-wb .vaer-wear-pop, .lk-wb::details-content { transition: none !important; } }
+  .lk-fp-ico, .lk-fp-s { display: none; }
+  .lk-fishp :global(.fz) { color: rgba(255, 255, 255, 0.28); vertical-align: -1px; }
+  .lk-fishp :global(.fz.on) { color: #9FE3CF; }
+  .lk-fish-score { display: flex; align-items: center; gap: 8px; font-family: var(--f-head); font-weight: 600; font-size: 17px !important; color: var(--ink) !important; }
+  .lk-fish-score::first-letter { text-transform: uppercase; }
+  .lk-fz { display: inline-flex; gap: 2px; }
+  [data-fish-per] :global(span) { display: block; font-variant-numeric: tabular-nums; }
+  [data-fish-per] :global(small) { font-size: 13px; color: var(--faint); }
+  [data-fish-per] :global(.major) { color: var(--ink); }
+  [data-fish-per] :global(.next) { margin: 2px 0 6px; font-family: var(--f-head); font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.15; }
+  [data-fish-per] :global(.next em) { display: block; margin-bottom: 2px; font-family: var(--f-text); font-style: normal; font-size: 13px; font-weight: 600; color: #9FE3CF; }
+  [data-fish-per] :global(.next small) { display: block; font-family: var(--f-text); font-weight: 400; }
+  .lk-fish-more a { color: #9FE3CF; font-weight: 600; }
+  .vaer-wear .lk-fish-why summary { display: inline-flex; align-items: center; gap: 6px; height: auto; padding: 0; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; font-size: 13px; color: var(--muted); cursor: pointer; list-style: none; }
+  .vaer-wear .lk-fish-why summary::-webkit-details-marker { display: none; }
+  .vaer-wear .lk-fish-why summary::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); transition: transform 200ms var(--ease-out); }
+  .vaer-wear .lk-fish-why[open] summary::after { transform: rotate(-135deg) translateY(-1px); }
+  @media (hover: hover) { .lk-fish-why summary:hover { color: var(--ink); } }
+  .lk-fish-why p { margin-top: 4px !important; font-size: 13.5px; }
+  .lk-fishp .vaer-wear-sum :global(.fz) { width: 15px; }
+  /* Indikatorer på telefon: over knappen (order), trekkes opp og inn igjen; knappen blir nede på sin plass. */
+  /* "Hva ta på" og "Fisk": knapper nederst med vindu oppover (i alle størrelser). */
+  .vaer-wear { position: relative; z-index: 6; flex: none; margin: 0; padding: 0; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .vaer-wear summary { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px 0 14px; border: 1px solid var(--glass-line); border-radius: calc(12px * var(--sq, 1)); background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .vaer-wear-h { font-size: 15px; }
+  .lk-wb { flex: none; }
+  .lk-wb .vaer-wear-pop { top: auto; bottom: calc(100% + 8px); transform: translateY(8px); }
+  @starting-style { .lk-wb[open] .vaer-wear-pop { opacity: 0; transform: translateY(8px); } }
+  .lk-wb > summary > svg:last-of-type { transform: rotate(180deg); }
+  .lk-wb[open] > summary > svg:last-of-type { transform: none; }
+  .lk-wb p { font-size: 16px; }
+  .lk-wb b { font-size: 13px; }
+  .lk-fishp { display: block; }
+  .lk-fp-ico { display: inline-flex; }
+  .lk-fishp .lk-fp-ico svg { transform: none !important; opacity: 1 !important; }
+  .lk-fp-l { display: none; }
+  .lk-fp-s { display: inline; }
+  /* Åpent som "Hva ta på"; fiskemodus vises med mintgrønn fisk og kant. */
+  .lk-fishp[open] > summary { background: rgba(255, 255, 255, 0.16); border-color: rgba(159, 227, 207, 0.7); }
+  .lk-fishp[open] .lk-fp-ico { color: #9FE3CF; }
+  /* "Fiske" med nøyaktig samme knappeform som "Hva ta på": radius, avstander, font og ikonstørrelse. */
+  :global(.lk-hacts) .lk-fishp > summary { gap: 7px; padding: 0 12px 0 11px; border-radius: calc(11px * var(--sq, 1)); font-weight: 600; }
+  :global(.lk-hacts) .lk-fishp .vaer-wear-h { font-family: inherit; font-size: 15px; font-weight: 600; }
+  :global(.lk-hacts) .lk-fishp .lk-fp-ico svg { width: 22px; height: 13px; }
+  .vaer-wear summary svg { transform: rotate(180deg); }
+  .vaer-wear[open] summary svg { transform: none; }
+  .vaer-wear-sum { display: none; }
+  .vaer-wear-pop { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(330px, calc(100vw - 2 * var(--pad))); padding: 14px 16px 16px; border: 1px solid var(--glass-line); border-radius: calc(16px * var(--sq, 1)); background: var(--pop-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); text-shadow: none; opacity: 0; transform: translateY(10px); transition: opacity 220ms ease, transform 320ms var(--ease-out); }
+  .vaer-wear[open] .vaer-wear-pop { opacity: 1; transform: none; }
+  @starting-style { .vaer-wear[open] .vaer-wear-pop { opacity: 0; transform: translateY(10px); } }
+  /* Vinduet glir selv; details-innholdet forblir bare synlig under lukkingen (uten egen uttoning, slik at uskarpheten virker). */
+  .vaer-wear::details-content { opacity: 1; }
+  .vaer-wear p { font-size: 16px; line-height: 1.45; color: rgba(255, 255, 255, 0.86); }
+  .vaer-wear b { font-size: 13px; }
+  .vaer-wear p:first-of-type { padding-top: 0; }
+  @media (min-width: 761px) { :global(.lk-morerow) .vaer-wear-pop { left: 0; right: auto; } }
+  @media (max-width: 760px) {
+    .lk-now { grid-template-columns: minmax(0, 1fr); }
+    /* På telefon knappene under datoen, slik at datoen blir ved overskriften. */
+    .lk-hrow { display: contents; }
+    .lk-hrow > h1 { order: -3; }
+    .lk-date { order: -4; }
+  }
+</style>

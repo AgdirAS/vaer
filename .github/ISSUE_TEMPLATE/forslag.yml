@@ -1,0 +1,15 @@
+name: Forslag
+description: En idé til ny funksjon eller forbedring
+labels: [forslag]
+body:
+  - type: textarea
+    id: hva
+    attributes:
+      label: Hva ønsker du?
+    validations:
+      required: true
+  - type: textarea
+    id: hvorfor
+    attributes:
+      label: Hvorfor?
+      description: Hvem har nytte av det, og i hvilken situasjon?

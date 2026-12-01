@@ -4,6 +4,7 @@
 import type { Lang } from '../i18n';
 import { bx } from '../i18n/weather';
 import { dayKey, feelsLike, hhmm, hourOf, temp, type Hour } from './weather';
+import type { AlertKind } from './metalerts';
 
 const isWet = (h: Hour) => (h.precip ?? 0) / h.span >= 0.1;
 const kindOf = (h: Hour | undefined): 'snow' | 'sleet' | 'rain' => {
@@ -50,7 +51,7 @@ export function precipNote(hours: Hour[], now = Date.now(), L: Lang): string {
   return t(hs[i]!) - now < 3600e3 ? T.soon(T.kind[k]) : T.starts(cap(T.kind[k]), when(t(hs[i]!), now, L));
 }
 
-export type Warning = { level: 1 | 2; title: string; text: string; when: string };
+export type Warning = { level: 1 | 2; kind: AlertKind; title: string; text: string; when: string };
 
 /**
  * Varsler for neste 24 t. Nivå 1 — gult (vær oppmerksom), 2 — oransje (farlig).
@@ -70,18 +71,18 @@ export function warnings(hours: Hour[], now = Date.now(), L: Lang): Warning[] {
   // `when` = bx(L).now ("nå" / "no"), hvis det allerede har begynt.
   const at = (x: Hour) => (t(x) - now < 3600e3 ? T.now : when(t(x), now, L));
   const out: (Warning & { ms: number })[] = [];
-  const add = (level: 1 | 2, title: string, text: string, x: Hour) => out.push({ level, title, text, when: at(x), ms: t(x) });
+  const add = (level: 1 | 2, kind: AlertKind, title: string, text: string, x: Hour) => out.push({ level, kind, title, text, when: at(x), ms: t(x) });
 
   // Vind: sterkeste kast.
   const g = hs.reduce<Hour | null>((a, x) => ((x.gust ?? 0) > (a?.gust ?? 0) ? x : a), null);
   if (g?.gust != null && g.gust >= 15) {
     const first = hs.find((x) => (x.gust ?? 0) >= 15)!;
-    add(g.gust >= 20 ? 2 : 1, T.wind.h, T.wind.t(Math.round(g.gust)), first);
+    add(g.gust >= 20 ? 2 : 1, 'wind', T.wind.h, T.wind.t(Math.round(g.gust)), first);
   }
 
   // Is.
   const frz = hs.find((x) => isWet(x) && x.temp <= 0 && /rain|sleet/.test(x.symbol ?? ''));
-  if (frz) add(2, T.ice.h, T.ice.t(T.kind[/sleet/.test(frz.symbol ?? '') ? 'sleet' : 'rain'], temp(frz.temp)), frz);
+  if (frz) add(2, 'ice', T.ice.h, T.ice.t(T.kind[/sleet/.test(frz.symbol ?? '') ? 'sleet' : 'rain'], temp(frz.temp)), frz);
   else {
     // Svartis: var vått (inntil 6 t før) og temperaturen faller til ≤ 0°.
     const all = hours.filter((x) => new Date(x.time).valueOf() < now + 24 * 3600e3);
@@ -90,38 +91,38 @@ export function warnings(hours: Hour[], now = Date.now(), L: Lang): Warning[] {
       const a = new Date(x.time).valueOf();
       return all.some((y) => { const b = new Date(y.time).valueOf(); return b < a && b >= a - 6 * 3600e3 && isWet(y) && y.temp > 0; });
     });
-    if (bl) add(1, T.black.h, T.black.t, bl);
+    if (bl) add(1, 'ice', T.black.h, T.black.t, bl);
     else {
       const sl = hs.find((x) => isWet(x) && /sleet|snow/.test(x.symbol ?? '') && x.temp >= -1 && x.temp <= 1);
-      if (sl) add(1, T.slip.h, T.slip.t(T.kind[/sleet/.test(sl.symbol ?? '') ? 'sleet' : 'snow']), sl);
+      if (sl) add(1, 'ice', T.slip.h, T.slip.t(T.kind[/sleet/.test(sl.symbol ?? '') ? 'sleet' : 'snow']), sl);
       else {
         const hf = hs.find((x) => x.temp <= 0 && x.temp >= -6 && x.dew != null && x.temp - x.dew <= 1 && x.cloud < 40 && x.wind < 4);
-        if (hf) add(1, T.frost.h, T.frost.t, hf);
+        if (hf) add(1, 'ice', T.frost.h, T.frost.t, hf);
       }
     }
   }
 
   // Kulde med vind og hete.
   const fl = hs.map((x) => ({ x, f: feelsLike(x.temp, x.wind, x.hum) })).reduce((a, b) => (b.f < a.f ? b : a));
-  if (fl.f <= -20) add(fl.f <= -28 ? 2 : 1, T.cold.h, T.cold.t(temp(fl.f)), fl.x);
+  if (fl.f <= -20) add(fl.f <= -28 ? 2 : 1, 'cold', T.cold.h, T.cold.t(temp(fl.f)), fl.x);
   const hot = hs.reduce((a, x) => (x.temp > a.temp ? x : a));
-  if (hot.temp >= 30) add(hot.temp >= 33 ? 2 : 1, T.heat.h, T.heat.t(temp(hot.temp)), hot);
+  if (hot.temp >= 30) add(hot.temp >= 33 ? 2 : 1, 'heat', T.heat.h, T.heat.t(temp(hot.temp)), hot);
 
   // Nedbør: sum i 12 t-vindu og sterkeste time.
   const soon = ahead(hours, now, 12);
   const sum = (re: RegExp) => soon.filter((x) => re.test(x.symbol ?? '')).reduce((a, x) => a + (x.precip ?? 0), 0);
   const snow = sum(/snow/), rain = sum(/rain|sleet/);
   const pk = soon.reduce<Hour | null>((a, x) => ((x.precip ?? 0) / x.span > ((a?.precip ?? 0) / (a?.span ?? 1)) ? x : a), null);
-  if (snow >= 5) { const x = soon.find((y) => /snow/.test(y.symbol ?? '') && isWet(y))!; add(snow >= 10 ? 2 : 1, T.snow.h, T.snow.t(Math.round(snow)), x); }
+  if (snow >= 5) { const x = soon.find((y) => /snow/.test(y.symbol ?? '') && isWet(y))!; add(snow >= 10 ? 2 : 1, 'snow', T.snow.h, T.snow.t(Math.round(snow)), x); }
   else if (rain >= 15 || (pk && /rain|sleet/.test(pk.symbol ?? '') && (pk.precip ?? 0) / pk.span >= 7)) {
     const x = soon.find((y) => isWet(y))!;
-    add(rain >= 30 ? 2 : 1, T.rain.h, T.rain.t(Math.round(rain)), x);
+    add(rain >= 30 ? 2 : 1, 'rain', T.rain.h, T.rain.t(Math.round(rain)), x);
   }
 
   const th = hs.find((x) => (x.thunder ?? 0) >= 30 || /thunder/.test(x.symbol ?? ''));
-  if (th) add(1, T.thunder.h, T.thunder.t, th);
+  if (th) add(1, 'thunder', T.thunder.h, T.thunder.t, th);
   const fogs = hs.filter((x) => (x.fog ?? 0) >= 50 || /^fog/.test(x.symbol ?? ''));
-  if (fogs.length >= 2) add(1, T.fog.h, T.fog.t, fogs[0]!);
+  if (fogs.length >= 2) add(1, 'fog', T.fog.h, T.fog.t, fogs[0]!);
 
   return out.sort((a, b) => b.level - a.level || a.ms - b.ms).map(({ ms, ...b }) => b);
 }

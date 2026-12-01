@@ -36,8 +36,11 @@ const changeL = T.change(place.loc || place.name);
   {/* Merker under været nå: nærmeste timer med nedbør ("Regnet gir seg ca. kl. 10:00") og varsler. */}
   <div class="lk-chips">
     <span class="lk-cast" hidden><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span data-cast></span></span>
+    <ul class="lk-warn" data-alerts hidden></ul>
     <ul class="lk-warn" data-warn hidden></ul>
   </div>
+  {/* Offisielt farevarsel (MET) som er trykket på: beskrivelse, råd og tidsrom (src/lib/weather-page/official-alerts.ts). */}
+  <div class="lk-alertpop" data-alert-pop role="region" aria-live="polite" hidden></div>
   {/* Indikatorer som merker: ikon, navn, verdi og forklaring. Dag og måne ligger i toppen. */}
   <p class="lk-msg" data-msg hidden={!!n}>{T.loading}</p>
   <details class="lk-wb" data-wear data-wait>
@@ -132,6 +135,20 @@ const changeL = T.change(place.loc || place.name);
   .lk-warn :global(.lk-w.open .lk-w-txt) { display: inline; }
   .lk-warn :global(.lk-w1) { background: rgba(255, 214, 92, 0.92); }
   .lk-warn :global(.lk-w2) { background: rgba(255, 146, 56, 0.95); }
+  /* Offisielle farevarsler (MET): nivåfarge, mørk kant og varseltrekant, så de skiller seg fra våre egne beregninger. */
+  .lk-warn :global(.lk-wo) { box-shadow: inset 0 0 0 1.5px rgba(27, 20, 5, 0.55); }
+  .lk-warn :global(.lk-wo-yellow) { background: rgba(255, 214, 40, 0.96); }
+  .lk-warn :global(.lk-wo-orange) { background: rgba(255, 140, 30, 0.97); }
+  .lk-warn :global(.lk-wo-red) { background: rgba(230, 40, 40, 0.97); color: #FFFFFF; }
+  .lk-warn :global(.lk-w.lk-wo)::before { content: ''; width: 16px; height: 14px; border-radius: 0; background: #1B1405; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .lk-warn :global(.lk-w.lk-wo-red)::before { background: #FFFFFF; }
+  .lk-warn :global(.lk-wo[aria-expanded='true']) { outline: 2px solid rgba(255, 255, 255, 0.85); outline-offset: 2px; }
+  .lk-alertpop { max-width: 560px; margin: 10px auto 0; padding: 12px 14px; border-radius: calc(12px * var(--sq, 1)); background: rgba(10, 24, 30, 0.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); text-align: left; font-size: 14px; line-height: 1.45; text-shadow: none; }
+  .lk-alertpop[hidden] { display: none; }
+  .lk-alertpop :global(p) { margin: 0 0 6px; }
+  .lk-alertpop :global(.lk-ap-h) { font-family: var(--f-head); font-weight: 700; font-size: 15px; }
+  .lk-alertpop :global(.lk-ap-when), .lk-alertpop :global(.lk-ap-src) { opacity: 0.75; font-size: 13px; }
+  .lk-alertpop :global(a) { color: #FFE7A8; }
   .lk-warn :global(.lk-w)::before { content: '!'; display: inline-grid; place-items: center; align-self: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(27, 20, 5, 0.85); color: #FFE7A8; font-size: 11px; font-weight: 800; }
   .lk-temp { text-shadow: 0 0 34px var(--tg, rgba(5, 14, 20, 0.5)), 0 0 12px var(--tg, rgba(5, 14, 20, 0.5)); font-family: var(--f-head); font-weight: 700; font-size: clamp(68px, 9vw, 128px); line-height: 0.9; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
   .lk-desc p { margin: 0; color: var(--muted); font-size: 16px; }

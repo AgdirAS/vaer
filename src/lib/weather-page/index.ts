@@ -1,6 +1,6 @@
 // Værsidens skript (WeatherPage.astro): henter /data/<slug>.json og tegner været for den valgte tiden.
 // Delene: glidebryteren (slider.ts) over tidsaksen (timeline.ts) med spor (track.ts), dagsvalget (day-strip.ts),
-// "Hele dagen" (day-dialog.ts), nå-panelet (now.ts, wear.ts, fish-panel.ts, warning-chips.ts) og indikatorene
+// "Hele dagen" (day-dialog.ts), nå-panelet (now.ts, wear.ts, fish-panel.ts, official-alerts.ts, warning-chips.ts) og indikatorene
 // (stats.ts, hourly-lists.ts). Stedsvalg og søk: Search.astro (åpnes av [data-open-search]).
 import { langOf } from '../../i18n';
 import { dayKey, feelsLike, hhmm, hourly, type CityData, type Hour } from '../weather';
@@ -17,6 +17,7 @@ import { createSlider } from './slider';
 import { initStatMenus, showStats } from './stats';
 import { createTimeline } from './timeline';
 import { createTrack } from './track';
+import { officialAlerts } from './official-alerts';
 import { warningChips, type WarningChips } from './warning-chips';
 import { showWear } from './wear';
 
@@ -27,6 +28,8 @@ export function initWeatherPage(root: HTMLElement) {
   const fish = fishCache(ctx.lat, ctx.lon, ctx.L);
   const draw = initScene(root);
   const warn = warningChips(ctx);
+  // Farevarslene hentes parallelt med været; de er uavhengige av værdataene.
+  officialAlerts(ctx, warn).load();
   const hp = hourlyLists(ctx);
 
   fetch(`/data/${root.dataset.src || slug}.json`, { cache: 'no-cache' })

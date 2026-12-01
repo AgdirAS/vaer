@@ -63,4 +63,4 @@ const srcNote = T.srcNote;
 ---
 {cv
   ? <FishingPage cv={cv} hours={d ? hourly(d.hours) : null} />
-  : <Base title={title} description={description} image={`/img/og/${near.slug}-landscape.jpg`} jsonld={jsonld}><WeatherPage place={place} data={d} fallback={sceneFor({ lat: v.lat, lon: v.lon, coast: bySea(v.slug), alt: d?.place.alt })} src={cell} srcNote={srcNote} sunPage={v.t === 'by'} /><LocalityInfo v={v} crumbs={crumbs} /></Base>}
+  : <Base title={title} description={description} image={`/img/og/${near.slug}-landscape.jpg`} jsonld={jsonld}><WeatherPage place={place} data={d} muni={v.muni} coast={bySea(v.slug)} fallback={sceneFor({ lat: v.lat, lon: v.lon, coast: bySea(v.slug), alt: d?.place.alt })} src={cell} srcNote={srcNote} sunPage={v.t === 'by'} /><LocalityInfo v={v} crumbs={crumbs} /></Base>}

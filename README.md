@@ -41,7 +41,7 @@ Made by [Agdir](https://agdir.no) (Agdir Drift AS, Arendal).
 - **35 hand‑made posters** in the style of 1930s Norwegian travel posters, and 7 shared scenes (coast, fjord, Arctic,
   inland, mountain, national park, island) chosen by location and altitude for the ~4,700 other places
 - **Correct in the Arctic**: polar night, midnight sun and days with only a sunrise or only a sunset
-- **Forecast** from MET Norway: now, 48 hours and the days ahead, plus warnings and what to wear
+- **Forecast** from MET Norway: now, 48 hours and the days ahead, what to wear, and the official MET warnings (farevarsler) for the place
 - **Fishing calendar** with solunar periods and the sea fishing rules from Fiskeridirektoratet
 - **Climate** for the curated places from ERA5, and **station measurements** from NIBIO for any place
 - **Private by design**: no cookies, no analytics, no third‑party scripts or fonts; the browser never talks to met.no

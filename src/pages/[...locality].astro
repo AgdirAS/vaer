@@ -17,13 +17,15 @@ import { localityLd, pageLd, websiteLd } from '../lib/seo';
 import { dayKey, hhmm, hourly, label, temp } from '../lib/weather';
 import { nowOf } from '../lib/weather-text';
 import { sunDay } from '../lib/sun';
-import { parseLocalityPath, weatherTitle, locative, nearestCity, countyOf, municipalityOf, whereIn } from '../lib/localities';
+import { parseLocalityPath, weatherTitle, locative, nearestCity, countyOf, municipalityOf, whereIn } from '../lib/locality-base';
+import { edgeLocalities } from '../lib/localities-edge';
 import { href, langOf } from '../i18n';
 import { t as tt } from '../i18n/places';
 
 export const prerender = false;
 
-const hit = parseLocalityPath(Astro.params.locality);
+const all = await edgeLocalities();
+const hit = parseLocalityPath(all, Astro.params.locality);
 if (!hit) return new Response(null, { status: 404 });
 const { v, kind } = hit;
 
@@ -63,4 +65,4 @@ const srcNote = T.srcNote;
 ---
 {cv
   ? <FishingPage cv={cv} hours={d ? hourly(d.hours) : null} />
-  : <Base title={title} description={description} image={`/img/og/${near.slug}-landscape.jpg`} jsonld={jsonld}><WeatherPage place={place} data={d} muni={v.muni} coast={bySea(v.slug)} fallback={sceneFor({ lat: v.lat, lon: v.lon, coast: bySea(v.slug), alt: d?.place.alt })} src={cell} srcNote={srcNote} sunPage={v.t === 'by'} /><LocalityInfo v={v} crumbs={crumbs} /></Base>}
+  : <Base title={title} description={description} image={`/img/og/${near.slug}-landscape.jpg`} jsonld={jsonld}><WeatherPage place={place} data={d} muni={v.muni} coast={bySea(v.slug)} fallback={sceneFor({ lat: v.lat, lon: v.lon, coast: bySea(v.slug), alt: d?.place.alt })} src={cell} srcNote={srcNote} sunPage={v.t === 'by'} /><LocalityInfo v={v} all={all} crumbs={crumbs} /></Base>}

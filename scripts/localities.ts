@@ -1,13 +1,15 @@
 // Bosteder fra Kartverkets åpne data (stedsnavn- og kommuneinfo-API, uten nøkkel, CC BY 4.0):
-// by, tettsted, tettbebyggelse og grend med representasjonspunkt, kommuner og fylker → src/data/localities.json.
-// Dataform: `counties` (fylker; k = fylkesnummer), `municipalities` (kommuner; k = kommunenummer,
-// county = fylkesnummer), `localities` (steder; k = stedsnummer, muni = kommunenummer, county = fylkesnummer).
+// by, tettsted, tettbebyggelse og grend med representasjonspunkt → src/data/localities.json, kommuner og fylker → src/data/regions.json.
+// Dataform: regions.json `counties` (fylker; k = fylkesnummer), `municipalities` (kommuner; k = kommunenummer,
+// county = fylkesnummer); localities.json `localities` (steder; k = stedsnummer, muni = kommunenummer, county = fylkesnummer).
+// Delt i to fordi workeren bare tar med regions.json (liten); localities.json leses der som statisk fil (src/lib/localities-edge.ts).
 // Kjøres sjelden, for hånd: bun scripts/localities.ts
 // Adressene (slug) er stabile: hvis et sted (stedsnummer) allerede står i filen, beholder det sin slug, også om det dukker opp et nytt navnesøsken.
 import { places } from '../src/data/places';
 import { UA } from '../src/lib/site';
 
 const OUT = 'src/data/localities.json';
+const REGIONS = 'src/data/regions.json';
 const SOURCE = 'Kartverket stedsnavn og kommuneinfo (CC BY 4.0)';
 const FK = 'https://api.kartverket.no/kommuneinfo/v1/fylkerkommuner';
 const STED = 'https://api.kartverket.no/stedsnavn/v1/sted';
@@ -126,6 +128,7 @@ const localities: V[] = dedup.map((v) => {
 });
 localities.sort((a, b) => a.n.localeCompare(b.n, 'nb') || a.slug.localeCompare(b.slug));
 
-await Bun.write(OUT, JSON.stringify({ source: SOURCE, fetched: new Date().toISOString().slice(0, 10), counties: countiesOut, municipalities, localities }));
+await Bun.write(REGIONS, JSON.stringify({ source: SOURCE, counties: countiesOut, municipalities }));
+await Bun.write(OUT, JSON.stringify({ source: SOURCE, fetched: new Date().toISOString().slice(0, 10), localities }));
 const c = (t: string) => localities.filter((v) => v.t === t).length;
 console.log(`${OUT}: ${localities.length} steder (by ${c('by')}, tettsted ${c('tettsted')}, grend/tettbebyggelse ${c('grend')}), kommuner ${municipalities.length}, fylker ${countiesOut.length}; med egen side ${fixed.size}`);

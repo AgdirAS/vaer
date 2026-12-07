@@ -1,6 +1,6 @@
 // Alle steder med fiskeside: store byer (places) og Kartverket-steder (for bygder hentes været fra nærmeste by).
 import { placesWith } from '../data/places';
-import { locative, nearestCity, pageLocalities, type Locality } from './localities';
+import { locative, nearestCity, type Locality } from './locality-base';
 
 export type FishingPlace = {
   slug: string; name: string;
@@ -22,7 +22,8 @@ export function fishingPlaceOf(v: Locality): FishingPlace {
 }
 
 let cache: FishingPlace[] | null = null;
-export function fishingPlaces(): FishingPlace[] {
+/** `pageLocalities` fra src/lib/localities.ts (bare ved bygg; denne filen brukes også i workeren). */
+export function fishingPlaces(pageLocalities: readonly Locality[]): FishingPlace[] {
   cache ??= [
     ...placesWith('fiske').map((p) => ({ slug: p.slug, name: p.name, loc: p.loc, hasLoc: true, lat: p.lat, lon: p.lon, city: true, near: p.slug, nearName: p.name, km: 0 })),
     ...pageLocalities.map(fishingPlaceOf),

@@ -4,11 +4,11 @@ import type { AstroGlobal } from 'astro';
 import { addressById, placeByNumber, pointAt } from './geo-edge';
 import { parsePointPath, type Point } from './kartverket';
 import { pointId, pointPlace } from './grid-cells';
-import { localities } from './localities';
+import { slugOfStedsnummer } from './locality-base';
+import { edgeLocalities } from './localities-edge';
 import { waitUntilOf } from './site';
 import { href, langOf } from '../i18n';
 
-const bySteds = new Map(localities.map((v) => [v.k, v.slug]));
 const inNorway = (p: { lat: number; lon: number }) => !!pointPlace(pointId(p.lat, p.lon));
 
 /** Punktet for siden, en Response (404 eller 301) som siden skal returnere. Setter noindex og nettleserbuffer. */
@@ -18,7 +18,7 @@ export async function pointFor(Astro: AstroGlobal, kind: Point['kind']): Promise
   if (kind === 'sted') {
     const raw = String(params.nr ?? '');
     if (!/^[1-9]\d{0,8}$/.test(raw)) return new Response(null, { status: 404 });
-    const slug = bySteds.get(raw);
+    const slug = slugOfStedsnummer(await edgeLocalities(), raw);
     if (slug) return Astro.redirect(href(langOf(Astro.url), `/${slug}`), 301);
     p = await placeByNumber(Number(raw), wu);
   } else if (kind === 'adresse') {

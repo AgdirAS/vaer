@@ -2,7 +2,8 @@
 // stedsnavn, adresser, høyde og nærmeste adresse for punktsidene (/sted, /adresse, /punkt; src/components/PointPage.astro).
 // Nettleseren spør bare oss, så Kartverket ser ikke hvem som søker. Ingenting lagres om den som søker; svarene hurtigbufres
 // i kanten etter søketeksten (som er felles for alle), stedsnavn og adresser i en uke, høyden i en måned.
-import { localities, km } from './localities';
+import { nearestLocality, slugOfStedsnummer } from './locality-base';
+import { edgeLocalities } from './localities-edge';
 import { UA, type WaitUntil } from './site';
 import { swr } from './edge-cache';
 import {
@@ -30,9 +31,6 @@ async function cached<T>(key: string, url: string, days: number, waitUntil?: Wai
   return s ? (JSON.parse(s) as T) : null;
 }
 
-// Stedsnavn som allerede er bygder hos oss (Kartverket-stedsnummer = `k`), lenker til bygdesiden.
-const known = new Map(localities.map((v) => [v.k, v.slug]));
-
 export type SearchResult = { names: GeoHit[]; addresses: GeoHit[] };
 const EMPTY = JSON.stringify({ names: [], addresses: [] } satisfies SearchResult);
 
@@ -43,7 +41,9 @@ export async function searchJson(q: string, waitUntil?: WaitUntil): Promise<stri
   return swr(`/__sok/${encodeURIComponent(c)}`, async () => {
     const [n, a] = await Promise.all([getJson<NamesBody>(namesUrl(c)), getJson<AddressesBody>(addressesUrl(c))]);
     if (!n && !a) return null;
-    const names = n ? nameHits(n, (nr) => known.get(String(nr))).slice(0, 8) : [];
+    // Stedsnavn som allerede er bygder hos oss (Kartverket-stedsnummer = `k`), lenker til bygdesiden.
+    const all = n ? await edgeLocalities() : [];
+    const names = n ? nameHits(n, (nr) => slugOfStedsnummer(all, String(nr))).slice(0, 8) : [];
     const addresses = a ? addressHits(a).slice(0, 6) : [];
     return { body: JSON.stringify({ names, addresses } satisfies SearchResult), exp: Date.now() + DAY * 1e3 };
   }, { staleMax: 7 * DAY * 1e3, keepSec: 7 * DAY, waitUntil });
@@ -73,7 +73,6 @@ export async function addressById(id: string, waitUntil?: WaitUntil): Promise<Po
 /** /punkt/<lat>/<lon>: gaten der (nærmeste adresse innen 250 m) eller nærmeste bygd. */
 export async function pointAt(lat: number, lon: number, waitUntil?: WaitUntil): Promise<Point> {
   const b = await cached<AddressesBody>(`punkt/${lat},${lon}`, nearAddressUrl(lat, lon), 7, waitUntil);
-  let near = localities[0]!, d = Infinity;
-  for (const v of localities) { const x = km(v, { lat, lon }); if (x < d) { d = x; near = v; } }
+  const near = nearestLocality(await edgeLocalities(), { lat, lon }).v;
   return positionPoint(b ?? {}, lat, lon, near);
 }

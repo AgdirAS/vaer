@@ -7,7 +7,8 @@ import Base from '../layouts/Base.astro';
 import WeatherPage from './WeatherPage.astro';
 import LocalityInfo from './LocalityInfo.astro';
 import type { Point } from '../lib/kartverket';
-import { countyOf, km, localities, municipalityOf, nearestCity, whereIn, type Locality } from '../lib/localities';
+import { countyOf, municipalityOf, nearestCity, nearestLocality, whereIn, type Locality } from '../lib/locality-base';
+import { edgeLocalities } from '../lib/localities-edge';
 import { heightAt } from '../lib/geo-edge';
 import { pointId } from '../lib/grid-cells';
 import { fetchLocalityData } from '../lib/data-edge';
@@ -32,8 +33,8 @@ const src = pointId(p.lat, p.lon, alt);
 const d = await fetchLocalityData(src, waitUntil);
 
 // Nærmeste bygd: havet (ved sjøen innen 3 km) og fiskesiden.
-let near = localities[0]!, nearKm = Infinity;
-for (const x of localities) { const k = km(x, p); if (k < nearKm) { nearKm = k; near = x; } }
+const all = await edgeLocalities();
+const { v: near, km: nearKm } = nearestLocality(all, p);
 const coast = nearKm < 3 && bySea(near.slug);
 
 const v: Locality = { k: `pt:${p.path}`, n: p.name, slug: p.path, t: 'grend', muni: p.muni, county: p.county, lat: p.lat, lon: p.lon };
@@ -56,5 +57,5 @@ const city = nearestCity(p).place;
 ---
 <Base title={title} description={description} image={`/img/og/${city.slug}-landscape.jpg`} jsonld={jsonld}>
   <WeatherPage place={place} data={d} muni={p.muni} coast={coast} fallback={sceneFor({ lat: p.lat, lon: p.lon, coast, alt })} src={src} srcNote={T.pointNote(alt)} sunPage={false} fishing={`${near.slug}/fiske`} />
-  <LocalityInfo v={v} crumbs={crumbs} lead={lead} />
+  <LocalityInfo v={v} all={all} crumbs={crumbs} lead={lead} />
 </Base>

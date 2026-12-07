@@ -5,16 +5,17 @@
 // I polarnatt / midnattssol er det ingen soloppgang eller solnedgang: da en setning om det, ikke "–".
 import { dayKey, hhmm } from '../lib/weather';
 import { dayText, dur, longer, polar, prevKey, riseText, setText, sunDay } from '../lib/sun';
-import { SOURCE, placeSlugs, dirIdx, dirNames, dirTo, fylkeLoc, neighbours, countyOf, municipalityOf, localities, whereIn, type Locality } from '../lib/localities';
+import { SOURCE, placeSlugs, dirIdx, dirNames, dirTo, fylkeLoc, neighbours, siblings as siblingsOf, countyOf, municipalityOf, whereIn, type Locality } from '../lib/locality-base';
 import { href, langOf } from '../i18n';
 import type { PlaceKind } from '../data/places';
 import Measurements from './Measurements.astro';
 import { t as tt } from '../i18n/places';
 import { t as tc } from '../i18n/common';
 
-/** `lead`: første setning i stedet for «X er en grend i …» (punktsidene, der Kartverket har hundrevis av stedstyper). */
-interface Props { v: Locality; crumbs: [string, string][]; kind?: PlaceKind; lead?: string }
-const { v, crumbs, kind, lead } = Astro.props;
+/** `lead`: første setning i stedet for «X er en grend i …» (punktsidene, der Kartverket har hundrevis av stedstyper).
+ *  `all`: stedslisten (ved bygg fra src/lib/localities.ts, i workeren fra src/lib/localities-edge.ts). */
+interface Props { v: Locality; all: readonly Locality[]; crumbs: [string, string][]; kind?: PlaceKind; lead?: string }
+const { v, all, crumbs, kind, lead } = Astro.props;
 const L = langOf(Astro.url);
 const T = tt(L);
 const today = dayKey(new Date());
@@ -25,14 +26,14 @@ const sunLine = pol === 'night' ? T.sunPolarNight : pol === 'sun' ? T.sunMidnigh
   : t.rise && t.set ? T.sunToday(hhmm(t.rise), hhmm(t.set), dur(t.day), longer(t.day - y.day, L))
   : t.rise ? T.sunRiseOnly(hhmm(t.rise)) : T.sunSetOnly(hhmm(t.set!));
 // Naboer i kompasset: de 12 nærmeste, opptil 3 i hver av 8 retninger, nærmeste øverst.
-const nb = neighbours(v, 12);
+const nb = neighbours(all, v, 12);
 const byDir = Array.from({ length: 8 }, (_, d) => nb.filter((x) => dirIdx(v, x.v) === d).slice(0, 3));
 // Rutenettceller: NV N NØ / V · Ø / SV S SØ.
 const CELLS = [7, 0, 1, 6, -1, 2, 5, 4, 3];
 const DIRS = dirNames(L);
 const pg = municipalityOf(v), nv = countyOf(v);
 const where = whereIn(v, L);
-const siblings = localities.filter((x) => x.k !== v.k && (pg ? x.muni === v.muni : nv ? x.county === v.county && x.t === 'by' : false));
+const siblings = siblingsOf(all, v);
 const kmTxt = (k: number) => (k < 10 ? k.toFixed(1).replace('.', ',') : String(Math.round(k)));
 const xy = (n: number) => n.toFixed(3).replace('.', ',');
 ---

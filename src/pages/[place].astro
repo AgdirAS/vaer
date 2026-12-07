@@ -14,7 +14,7 @@ import { cityData } from '../lib/data-fs';
 import { sceneFor } from '../lib/scenes';
 import { pageLd, placeLd, websiteLd } from '../lib/seo';
 import { temp } from '../lib/weather';
-import { localityOfPlace, fylkeLoc, counties, countyOf, type County as N } from '../lib/localities';
+import { localities, localityOfPlace, fylkeLoc, counties, countyOf, type County as N } from '../lib/localities';
 import { href, langOf } from '../i18n';
 import { t as tt } from '../i18n/places';
 
@@ -42,7 +42,7 @@ const T = tt(L);
   const v = localityOfPlace(place);
   const nv = countyOf(v);
   const crumbs: [string, string][] = [[T.steder, href(L, '/steder')], ...(nv ? [[nv.n, href(L, `/${nv.slug}`)] as [string, string]] : []), [place.name, path]];
-  return <Base title={title} description={description} image={`/img/og/${place.slug}.jpg`} ogTitle={ogTitle} ogUrl={false} jsonld={jsonld}><WeatherPage place={place} data={data} muni={v.muni} coast={!!place.coast} fallback={sceneFor({ lat: place.lat, lon: place.lon, kind: place.kind, coast: !!place.coast, alt: data?.place.alt })} /><LocalityInfo v={v} crumbs={crumbs} kind={place.kind}><PlaceInfo place={place} /></LocalityInfo></Base>;
+  return <Base title={title} description={description} image={`/img/og/${place.slug}.jpg`} ogTitle={ogTitle} ogUrl={false} jsonld={jsonld}><WeatherPage place={place} data={data} muni={v.muni} coast={!!place.coast} fallback={sceneFor({ lat: place.lat, lon: place.lon, kind: place.kind, coast: !!place.coast, alt: data?.place.alt })} /><LocalityInfo v={v} all={localities} crumbs={crumbs} kind={place.kind}><PlaceInfo place={place} /></LocalityInfo></Base>;
 })()}
 
 {props.kind === 'county' && (() => {

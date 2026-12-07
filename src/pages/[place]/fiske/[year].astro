@@ -11,13 +11,14 @@ import FishingCalendar from '../../../components/FishingCalendar.astro';
 import { firstMonth, fishCalendarHtml } from '../../../lib/fish-calendar';
 import { pageLd, placeLd, websiteLd } from '../../../lib/seo';
 import { fishingPlaces, type FishingPlace } from '../../../lib/fishing-places';
+import { pageLocalities } from '../../../lib/localities';
 import { href, langOf } from '../../../i18n';
 import { SITE } from '../../../lib/site';
 import { todayOslo, t as tf } from '../../../i18n/fishing';
 
 export function getStaticPaths() {
   const y = Number(todayOslo().slice(0, 4));
-  return fishingPlaces().filter((c) => c.city).flatMap((cv) => [y, y + 1].map((yr) => ({ params: { place: cv.slug, year: String(yr) }, props: { cv, year: yr } })));
+  return fishingPlaces(pageLocalities).filter((c) => c.city).flatMap((cv) => [y, y + 1].map((yr) => ({ params: { place: cv.slug, year: String(yr) }, props: { cv, year: yr } })));
 }
 interface Props { cv: FishingPlace; year: number }
 const { cv, year } = Astro.props;

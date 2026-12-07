@@ -2,10 +2,11 @@
 // nn: /nn/<sted> og /nn/<sted>/fiske. Kontroll (404) og headere her, siden nb-siden her er en komponent (Response fra
 // en komponent returneres ikke); innholdet rendres av ../[...locality].astro, som henter språket fra Astro.url.
 import Page from '../[...locality].astro';
-import { parseLocalityPath } from '../../lib/localities';
+import { parseLocalityPath } from '../../lib/locality-base';
+import { edgeLocalities } from '../../lib/localities-edge';
 export const prerender = false;
 
-const hit = parseLocalityPath(Astro.params.locality);
+const hit = parseLocalityPath(await edgeLocalities(), Astro.params.locality);
 if (!hit) return new Response(null, { status: 404 });
 if (hit.v.t !== 'by') Astro.response.headers.set('X-Robots-Tag', 'noindex, follow');
 Astro.response.headers.set('Cache-Control', 'public, max-age=300');

@@ -2,7 +2,7 @@
 // med plassering i listen og setninger om hva byen utmerker seg med. Alt fra data, slik at hver bys tekst er unik og etterprøvbar.
 import climate from '../data/climate.json';
 import { places } from '../data/places';
-import { km } from './localities';
+import { km } from './locality-base';
 import { HTML_LANG, href, type Lang } from '../i18n';
 import { t as kt, type RowText } from '../i18n/climate';
 import { HOST, SITE } from './site';

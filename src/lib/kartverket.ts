@@ -4,7 +4,7 @@
 //  - stedsnavn: api.kartverket.no/stedsnavn/v1 (alle navn i Sentralt stedsnavnregister: gårder, hyttefelt, fjell, vann …)
 //  - adresser: ws.geonorge.no/adresser/v1 (alle vegadresser, med koordinat)
 //  - høyde: ws.geonorge.no/hoydedata/v1 (terrengmodellen; null utenfor fastlandet, f.eks. på Svalbard)
-import { countyOf, municipalityOf } from './localities';
+import { countyOf, municipalityOf } from './locality-base';
 
 const NAMES = 'https://api.kartverket.no/stedsnavn/v1';
 const ADDR = 'https://ws.geonorge.no/adresser/v1';

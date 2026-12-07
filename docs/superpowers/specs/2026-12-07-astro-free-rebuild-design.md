@@ -100,18 +100,24 @@ Order of checks per request:
 Shell responses are served from ASSETS directly (they are static), so the worker never builds HTML and needs no
 HTML cache or build ID. The hourly-deploy cache flush disappears.
 
-### Browser filling of shells
+### Browser rendering of shells
 
-`src/client/shell.ts` reads the URL, fetches one JSON document and fills `data-fill` slots with `textContent` /
-DOM building (no `innerHTML` with remote data), then starts the existing `initWeatherPage`:
+A shell is the page chrome (`Base` + header) with an empty `<main data-shell="locality|locality-fishing|point">`.
+`src/client/shell.ts` renders the page body in the browser with **the same JSX views** the build uses (the string
+renderer in `src/jsx/` is plain TS with built-in escaping, so it runs in both places). This guarantees the same
+markup as a prebuilt page, which is what the pixel comparison checks. Flow:
 
-- `/data/locality/<slug>.json` (worker, edge-cached a week): `{ v, title, where, crumbs, nearestCity,
-  neighbours[12], siblings[], sea, scene, cell }`, computed by `locality-base.ts` helpers. Language-neutral data
-  only; text templates stay in `src/i18n/` and run in the browser.
-- `/data/point/<kind>/<id>.json` (worker, edge-cached, wraps the existing `geo-edge` lookups): the `Point`,
-  height, nearest locality, neighbours, siblings.
+1. Read the URL; fetch in parallel the place document and the forecast:
+   - `/data/locality/<slug>.json` (worker, edge-cached a week): `{ v, neighbours, siblings, sea }` computed by
+     `locality-base.ts` helpers (the full locality list never reaches the browser);
+   - `/data/point/<kind>/<id>.json` (worker, edge-cached, wraps the existing `geo-edge` lookups):
+     `{ point, alt, near, nearKm, neighbours, siblings }`;
+   - then `/data/<cell|pointId>.json` as today.
+2. Build the same props the server-side page built (title, crumbs, scene, `Spot`, …) with the same pure functions,
+   render the body view into `<main>`, set `document.title`, meta description and canonical, then call
+   `initWeatherPage` (or the fishing page init) as today.
 
-Sun times, `document.title`, meta description and canonical are set client-side for shells (not indexed anyway).
+Sun times are computed in the browser from the frozen-or-real clock, as on any page.
 
 ### Town content (Claude Haiku 5.5)
 

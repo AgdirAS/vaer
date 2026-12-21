@@ -24,17 +24,17 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.9",
-    "@fontsource-variable/bricolage-grotesque": "5.3.0",
-    "@fontsource-variable/figtree": "5.3.0",
-    "astro": "7.4.13",
+    "@fontsource-variable/bricolage-grotesque": "5.3.2",
+    "@fontsource-variable/figtree": "5.3.1",
+    "astro": "7.5.1",
     "qrcode": "1.5.4"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@types/bun": "1.4.5",
     "@types/qrcode": "1.5.6",
-    "knip": "6.48.0",
+    "knip": "6.56.0",
     "typescript": "6.0.3",
-    "wrangler": "4.169.0"
+    "wrangler": "4.173.1"
   }
 }
